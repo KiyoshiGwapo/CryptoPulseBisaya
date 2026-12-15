@@ -1,0 +1,56 @@
+import { PanelHead } from './ui'
+
+const SENTIMENT = {
+  long: { label: 'LONG', cls: 'border-glow/25 bg-glow/10 text-glow' },
+  short: { label: 'SHORT', cls: 'border-rose/25 bg-rose/10 text-rose' },
+  neutral: { label: 'NEUTRAL', cls: 'border-white/10 bg-white/[0.04] text-slate-400' },
+}
+
+function ago(mins) {
+  if (mins < 60) return `${mins}m ago`
+  const h = Math.floor(mins / 60)
+  return `${h}h ago`
+}
+
+export function NewsPanel({ market }) {
+  return (
+    <section id="news" className="panel scroll-mt-28 p-5 sm:p-6">
+      <PanelHead
+        label="Newswire"
+        title="Headlines that touch your watchlist"
+        sub="Demo headlines with simple keyword sentiment tags. They are not a live news feed."
+        right={<span className="chip">Demo feed</span>}
+      />
+      <div className="mt-5 grid gap-x-8 sm:grid-cols-2">
+        {market.news.map((n) => {
+          const tag = SENTIMENT[n.sentiment] || SENTIMENT.neutral
+          return (
+            <article
+              key={n.id}
+              className="group border-b border-white/[0.055] py-4 first:border-t first:border-white/[0.055] sm:[&:nth-child(2)]:border-t sm:[&:nth-child(2)]:border-white/[0.055]"
+            >
+              <div className="flex flex-wrap items-center gap-2 text-[10.5px] text-slate-500">
+                <span className="font-semibold uppercase tracking-[0.14em] text-slate-400">{n.source}</span>
+                <span className="h-0.5 w-0.5 rounded-full bg-slate-700" />
+                <span>{ago(n.minutesAgo)}</span>
+                <span className={`ml-auto inline-flex rounded-full border px-2 py-0.5 text-[9.5px] font-bold tracking-[0.12em] ${tag.cls}`}>
+                  {tag.label}
+                </span>
+              </div>
+              <h3 className="mt-2 font-display text-[14.5px] font-medium leading-snug text-slate-100 transition group-hover:text-glow">
+                {n.title}
+              </h3>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                {n.tags.map((t) => (
+                  <span key={t} className="mono rounded-md border border-white/[0.07] bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-slate-400">
+                    {t}
+                  </span>
+                ))}
+              </div>
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
