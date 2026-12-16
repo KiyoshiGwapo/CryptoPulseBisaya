@@ -1,5 +1,5 @@
 import { coinColor } from './colors'
-import { buildFallbackCoins, buildFallbackFearGreed, MACRO, NEWS, makeSparkline } from './fallback'
+import { buildFallbackCoins, buildFallbackFearGreed, makeSparkline } from './fallback'
 
 const TIMEOUT_MS = 9000
 
@@ -29,6 +29,15 @@ const MARKETS_URL =
   'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=true&price_change_percentage=1h%2C24h%2C7d'
 const GLOBAL_URL = 'https://api.coingecko.com/api/v3/global'
 const FNG_URL = 'https://api.alternative.me/fng/?limit=31&format=json'
+
+// Prefer our own cached proxy routes (Worker in production, Vite middleware in dev).
+// Fall back to calling the public APIs directly when the proxy is not there.
+const PROXY_URLS = { markets: '/api/markets', global: '/api/global', fng: '/api/fng' }
+const DIRECT_URLS = { markets: MARKETS_URL, global: GLOBAL_URL, fng: FNG_URL }
+
+function fetchBundle(urls) {
+  return Promise.allSettled([getJson(urls.markets), getJson(urls.global), getJson(urls.fng)])
+}
 
 function mapCoins(rows) {
   return rows
@@ -61,11 +70,10 @@ function mapCoins(rows) {
  * Returns null when the core price feed is unavailable.
  */
 export async function fetchLiveData() {
-  const [marketsRes, globalRes, fngRes] = await Promise.allSettled([
-    getJson(MARKETS_URL),
-    getJson(GLOBAL_URL),
-    getJson(FNG_URL),
-  ])
+  let [marketsRes, globalRes, fngRes] = await fetchBundle(PROXY_URLS)
+  if (marketsRes.status !== 'fulfilled' || !Array.isArray(marketsRes.value) || marketsRes.value.length === 0) {
+    ;[marketsRes, globalRes, fngRes] = await fetchBundle(DIRECT_URLS)
+  }
 
   if (marketsRes.status !== 'fulfilled' || !Array.isArray(marketsRes.value) || marketsRes.value.length === 0) {
     return null
@@ -106,5 +114,19 @@ export function buildFallbackData() {
   }
 }
 
-export const SAMPLE_MACRO = MACRO
-export const SAMPLE_NEWS = NEWS
+/**
+ * Live macro levels and news headlines from our own /api routes (Worker in production,
+ * Vite middleware in dev). Returns null pieces when a route is not reachable.
+ */
+export async function fetchExtras() {
+  const [macroRes, newsRes] = await Promise.allSettled([getJson('/api/macro'), getJson('/api/news')])
+  const macroOk = macroRes.status === 'fulfilled' && Array.isArray(macroRes.value?.items) && macroRes.value.items.length > 0
+  const newsOk = newsRes.status === 'fulfilled' && Array.isArray(newsRes.value?.items) && newsRes.value.items.length > 0
+  if (!macroOk && !newsOk) return null
+  return {
+    macro: macroOk ? macroRes.value.items : null,
+    macroProvider: macroOk ? macroRes.value.provider || 'Yahoo Finance' : null,
+    news: newsOk ? newsRes.value.items : null,
+    newsProvider: newsOk ? newsRes.value.provider || 'RSS' : null,
+  }
+}

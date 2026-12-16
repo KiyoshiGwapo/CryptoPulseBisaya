@@ -1,0 +1,8 @@
+{
+  "siteId": "a5f34ad4-f82a-474f-9c4b-5e7c022b2722",
+  "name": "CryptoPulse Bisaya Markets",
+  "previewUrl": "https://cryptopulse-bisaya-markets-gt7460-preview.freebuff.site",
+  "productionUrl": "https://cryptopulse-bisaya-markets-gt7460.freebuff.site",
+  "manifest": "sites.json",
+  "host": "Freebuff Sites (Cloudflare Workers)"
+}

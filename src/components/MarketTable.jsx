@@ -301,7 +301,9 @@ export function MarketTable({ market, watchlist, onToggle, onSelect, className =
           <span className="mono text-slate-300">{market.coins.length}</span> coins
         </span>
         <span>
-          {market.source === 'live' ? 'Live data · CoinGecko' : 'Sample data · refreshes when the live feed is back'}
+          {market.source === 'live'
+            ? 'Live prices · market data refreshed every minute · ticks streamed every second'
+            : 'Sample data · refreshes when the live feed is back'}
         </span>
       </div>
     </section>

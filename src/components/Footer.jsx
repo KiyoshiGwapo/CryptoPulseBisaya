@@ -15,16 +15,22 @@ export function Footer({ market }) {
           </div>
         </div>
         <p className="max-w-2xl text-[11px] leading-relaxed text-slate-500 lg:text-right">
-          Prices and market cap come from CoinGecko, and sentiment comes from Alternative.me, when the live feed is
-          available. Otherwise the page shows bundled sample data. Macro figures and headlines are demo content.
-          Nothing here is financial advice.
+          Prices and market caps come from CoinGecko, with CoinLore as a backup feed, and live ticks streamed from
+          Coinbase or Kraken. Sentiment comes from Alternative.me. Macro levels come from Yahoo Finance, and headlines
+          come from Cointelegraph and Decrypt RSS. Each panel falls back to labelled sample data when its feed is
+          offline. Nothing here is financial advice.
         </p>
       </div>
       <div className="border-t border-white/[0.05]">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-1 px-4 py-4 text-[10.5px] text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <span>© {year} CryptoPulse Bisaya. All rights reserved.</span>
           <span>
-            Data mode: <span className={market.source === 'live' ? 'text-glow' : 'text-amber-300'}>{market.source === 'live' ? 'Live' : 'Sample'}</span>
+            Data mode:{' '}
+            <span className={market.source === 'live' ? 'text-glow' : 'text-amber-300'}>
+              {market.source === 'live' ? 'Live' : 'Sample'}
+            </span>{' '}
+            · Macro: <span className={market.macroSource === 'live' ? 'text-glow' : 'text-amber-300'}>{market.macroSource === 'live' ? 'Live' : 'Sample'}</span>{' '}
+            · News: <span className={market.newsSource === 'live' ? 'text-glow' : 'text-amber-300'}>{market.newsSource === 'live' ? 'Live' : 'Sample'}</span>
           </span>
         </div>
       </div>

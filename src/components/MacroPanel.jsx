@@ -2,12 +2,20 @@ import { fmtPct } from '../lib/format'
 import { PanelHead } from './ui'
 
 export function MacroPanel({ market }) {
+  const live = market.macroSource === 'live'
+  const provider = market.macroProvider || 'Yahoo Finance'
+
   return (
     <section className="panel p-5 sm:p-6">
       <PanelHead
         label="Macro · cross-asset"
         title="The world around crypto"
-        right={<span className="chip">5d change · sample</span>}
+        right={
+          <span className="chip">
+            <span className={`h-1.5 w-1.5 rounded-full ${live ? 'live-dot bg-glow' : 'bg-amber-400'}`} />
+            {live ? `Live · ${provider}` : '5d change · sample'}
+          </span>
+        }
       />
       <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {market.macro.map((m) => {
@@ -25,7 +33,9 @@ export function MacroPanel({ market }) {
         })}
       </div>
       <p className="mt-3 text-[10.5px] text-slate-600">
-        Index, dollar, yield, gold and oil levels are a static sample snapshot. They are not part of the live feed.
+        {live
+          ? `Index, dollar, yield, gold and oil levels come from ${provider} and refresh every minute. Percent shows the 5-day change.`
+          : 'Index, dollar, yield, gold and oil levels are a static sample snapshot. They are not part of the live feed right now.'}
       </p>
     </section>
   )

@@ -32,7 +32,7 @@ function readWatchlist() {
 }
 
 export default function App() {
-  const { market, status, refreshing, refresh } = useMarketData()
+  const { market, status, stream, refreshing, refresh } = useMarketData()
   const [watchlist, setWatchlist] = useState(readWatchlist)
   const [selected, setSelected] = useState(null)
 
@@ -69,7 +69,7 @@ export default function App() {
       />
 
       <main>
-        <Hero market={market} status={status} refreshing={refreshing} refresh={refresh} />
+        <Hero market={market} status={status} stream={stream} refreshing={refreshing} refresh={refresh} />
 
         <div className="mx-auto max-w-[1440px] space-y-4 px-4 pb-14 sm:px-6 lg:px-8">
           {/* Row A — mood gauge + headline stats */}

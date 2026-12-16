@@ -1,7 +1,7 @@
 /**
  * Derives dashboard-wide statistics from the coin list and sentiment feed.
  */
-import { SAMPLE_MACRO, SAMPLE_NEWS } from './api'
+import { MACRO, NEWS } from './fallback'
 
 export const TONE = {
   rose: '#fb7185',
@@ -43,7 +43,21 @@ export function moodBand(score) {
   return { label: 'BULLISH', tone: 'lime' }
 }
 
-export function buildMarket(coins, fearGreed, globalOverride, { source = 'sample', updatedAt = Date.now() } = {}) {
+export function buildMarket(
+  coins,
+  fearGreed,
+  globalOverride,
+  {
+    source = 'sample',
+    updatedAt = Date.now(),
+    macro = null,
+    news = null,
+    macroSource = 'sample',
+    newsSource = 'sample',
+    macroProvider = null,
+    newsProvider = null,
+  } = {},
+) {
   const n = coins.length || 1
   const sum = (key) => coins.reduce((a, c) => a + (c[key] || 0), 0)
   const btc = coins.find((c) => c.symbol === 'BTC')
@@ -169,7 +183,11 @@ export function buildMarket(coins, fearGreed, globalOverride, { source = 'sample
     gainers,
     losers,
     crowd: { rows: crowd, avgLong, avgFunding },
-    macro: SAMPLE_MACRO,
-    news: SAMPLE_NEWS,
+    macro: macro ?? MACRO,
+    macroSource,
+    macroProvider,
+    news: news ?? NEWS,
+    newsSource,
+    newsProvider,
   }
 }
