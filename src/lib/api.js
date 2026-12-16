@@ -115,18 +115,40 @@ export function buildFallbackData() {
 }
 
 /**
- * Live macro levels and news headlines from our own /api routes (Worker in production,
- * Vite middleware in dev). Returns null pieces when a route is not reachable.
+ * Live macro levels, news, hacks, calendar and Hacker News from our own /api routes
+ * (Worker in production, Vite middleware in dev). Returns null pieces when a route
+ * is not reachable.
  */
 export async function fetchExtras() {
-  const [macroRes, newsRes] = await Promise.allSettled([getJson('/api/macro'), getJson('/api/news')])
-  const macroOk = macroRes.status === 'fulfilled' && Array.isArray(macroRes.value?.items) && macroRes.value.items.length > 0
-  const newsOk = newsRes.status === 'fulfilled' && Array.isArray(newsRes.value?.items) && newsRes.value.items.length > 0
-  if (!macroOk && !newsOk) return null
-  return {
+  const [macroRes, newsRes, calendarRes, hacksRes, hnRes, highlightsRes] = await Promise.allSettled([
+    getJson('/api/macro'),
+    getJson('/api/news'),
+    getJson('/api/calendar'),
+    getJson('/api/hacks'),
+    getJson('/api/hn'),
+    getJson('/api/highlights'),
+  ])
+  const okItems = (r) => r.status === 'fulfilled' && Array.isArray(r.value?.items) && r.value.items.length > 0
+  const macroOk = okItems(macroRes)
+  const newsOk = okItems(newsRes)
+  const hnOk = okItems(hnRes)
+  const highlightsOk = okItems(highlightsRes)
+  const hacksOk = hacksRes.status === 'fulfilled' && Array.isArray(hacksRes.value?.items) && hacksRes.value.items.length > 0
+  const calendarOk =
+    calendarRes.status === 'fulfilled' &&
+    (Array.isArray(calendarRes.value?.events) || calendarRes.value?.halving) &&
+    (calendarRes.value?.events?.length > 0 || !!calendarRes.value?.halving)
+
+  const extras = {
     macro: macroOk ? macroRes.value.items : null,
     macroProvider: macroOk ? macroRes.value.provider || 'Yahoo Finance' : null,
     news: newsOk ? newsRes.value.items : null,
     newsProvider: newsOk ? newsRes.value.provider || 'RSS' : null,
+    calendar: calendarOk ? calendarRes.value : null,
+    hacks: hacksOk ? hacksRes.value : null,
+    hn: hnOk ? hnRes.value.items : null,
+    highlights: highlightsOk ? highlightsRes.value : null,
   }
+  if (!macroOk && !newsOk && !hacksOk && !calendarOk && !hnOk && !highlightsOk) return null
+  return extras
 }

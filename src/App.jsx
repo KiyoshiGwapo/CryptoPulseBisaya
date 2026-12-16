@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMarketData } from './hooks/useMarketData'
+import { useRoute } from './lib/router'
+import { ROUTES } from './lib/router'
 import { Header } from './components/Header'
-import { Hero } from './components/Hero'
-import { MoodPanel } from './components/MoodPanel'
-import { StatTiles } from './components/StatTiles'
-import { Watchlist } from './components/Watchlist'
-import { Sentiment } from './components/Sentiment'
-import { Heatmap } from './components/Heatmap'
-import { MarketTable } from './components/MarketTable'
-import { Movers } from './components/Movers'
-import { CrowdPanel } from './components/CrowdPanel'
-import { MacroPanel } from './components/MacroPanel'
-import { NewsPanel } from './components/NewsPanel'
 import { CoinDrawer } from './components/CoinDrawer'
 import { Footer } from './components/Footer'
+import { OverviewPage } from './pages/OverviewPage'
+import { MarketsPage } from './pages/MarketsPage'
+import { CryptoPage } from './pages/CryptoPage'
+import { HighlightsPage } from './pages/HighlightsPage'
+import { AiTechPage } from './pages/AiTechPage'
+import { SecurityPage } from './pages/SecurityPage'
+import { NewsPage } from './pages/NewsPage'
+import { CalendarPage } from './pages/CalendarPage'
 
 const STORAGE_KEY = 'cpb:watchlist:v1'
 const DEFAULT_WATCHLIST = ['BTC', 'ETH', 'SOL', 'ZEC', 'ADA', 'NEAR', 'SUI', 'ARB']
@@ -33,6 +32,7 @@ function readWatchlist() {
 
 export default function App() {
   const { market, status, stream, refreshing, refresh } = useMarketData()
+  const route = useRoute()
   const [watchlist, setWatchlist] = useState(readWatchlist)
   const [selected, setSelected] = useState(null)
 
@@ -43,6 +43,15 @@ export default function App() {
       /* ignore quota / privacy-mode errors */
     }
   }, [watchlist])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [route])
+
+  useEffect(() => {
+    const r = ROUTES.find((x) => x.path === route)
+    document.title = `${r?.label || 'Overview'} · CryptoPulse Bisaya`
+  }, [route])
 
   const toggleWatch = useCallback((symbol) => {
     setWatchlist((prev) => (prev.includes(symbol) ? prev.filter((s) => s !== symbol) : [...prev, symbol]))
@@ -58,6 +67,35 @@ export default function App() {
 
   const drawerCoin = selectedCoin ? { ...selectedCoin, source: market.source } : null
 
+  const shared = { market, status, stream, refreshing, refresh, watchlist, onToggle: toggleWatch, onSelect: openCoin }
+
+  let page
+  switch (route) {
+    case '/markets':
+      page = <MarketsPage {...shared} />
+      break
+    case '/crypto':
+      page = <CryptoPage {...shared} />
+      break
+    case '/highlights':
+      page = <HighlightsPage {...shared} />
+      break
+    case '/ai':
+      page = <AiTechPage {...shared} />
+      break
+    case '/security':
+      page = <SecurityPage {...shared} />
+      break
+    case '/news':
+      page = <NewsPage {...shared} />
+      break
+    case '/calendar':
+      page = <CalendarPage {...shared} />
+      break
+    default:
+      page = <OverviewPage {...shared} />
+  }
+
   return (
     <div className="relative min-h-screen">
       <Header
@@ -66,41 +104,10 @@ export default function App() {
         refreshing={refreshing}
         refresh={refresh}
         onSelectCoin={openCoin}
+        route={route}
       />
 
-      <main>
-        <Hero market={market} status={status} stream={stream} refreshing={refreshing} refresh={refresh} />
-
-        <div className="mx-auto max-w-[1440px] space-y-4 px-4 pb-14 sm:px-6 lg:px-8">
-          {/* Row A — mood gauge + headline stats */}
-          <div className="rise-in grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <MoodPanel market={market} />
-            <StatTiles market={market} />
-          </div>
-
-          {/* Row B — watchlist + crowd sentiment */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <Watchlist market={market} watchlist={watchlist} onToggle={toggleWatch} onSelect={openCoin} />
-            <Sentiment market={market} />
-          </div>
-
-          {/* Row C — heatmap */}
-          <Heatmap market={market} onSelect={openCoin} />
-
-          {/* Row D — market table */}
-          <MarketTable market={market} watchlist={watchlist} onToggle={toggleWatch} onSelect={openCoin} />
-
-          {/* Row E — movers + positioning */}
-          <div id="movers" className="grid scroll-mt-28 grid-cols-1 items-start gap-4 lg:grid-cols-12">
-            <Movers market={market} onSelect={openCoin} className="lg:col-span-7" />
-            <CrowdPanel market={market} className="lg:col-span-5" />
-          </div>
-
-          {/* Row F — macro + news */}
-          <MacroPanel market={market} />
-          <NewsPanel market={market} />
-        </div>
-      </main>
+      <main key={route}>{page}</main>
 
       <Footer market={market} />
 

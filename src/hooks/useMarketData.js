@@ -25,6 +25,17 @@ function mergeTicks(coins, ticks) {
   return touched ? out : coins
 }
 
+const EMPTY_EXTRAS = {
+  macro: null,
+  macroProvider: null,
+  news: null,
+  newsProvider: null,
+  calendar: null,
+  hacks: null,
+  hn: null,
+  highlights: null,
+}
+
 export function useMarketData() {
   const [market, setMarket] = useState(() => {
     const fb = buildFallbackData()
@@ -35,14 +46,7 @@ export function useMarketData() {
   const [refreshing, setRefreshing] = useState(false)
 
   const baseRef = useRef({ coins: null, fearGreed: null, global: null })
-  const extrasRef = useRef({
-    macro: null,
-    news: null,
-    macroSource: 'sample',
-    newsSource: 'sample',
-    macroProvider: null,
-    newsProvider: null,
-  })
+  const extrasRef = useRef({ ...EMPTY_EXTRAS })
   const ticksRef = useRef(new Map())
   const dirtyRef = useRef(false)
   const liveRef = useRef(false)
@@ -55,11 +59,15 @@ export function useMarketData() {
       source: 'live',
       updatedAt: Date.now(),
       macro: ex.macro,
-      news: ex.news,
-      macroSource: ex.macroSource,
-      newsSource: ex.newsSource,
+      macroSource: ex.macro ? 'live' : 'sample',
       macroProvider: ex.macroProvider,
+      news: ex.news,
+      newsSource: ex.news ? 'live' : 'sample',
       newsProvider: ex.newsProvider,
+      calendar: ex.calendar,
+      hacks: ex.hacks,
+      hn: ex.hn,
+      highlights: ex.highlights,
     })
   }, [])
 
@@ -101,11 +109,13 @@ export function useMarketData() {
     const prev = extrasRef.current
     extrasRef.current = {
       macro: extras.macro ?? prev.macro,
-      news: extras.news ?? prev.news,
-      macroSource: extras.macro ? 'live' : prev.macroSource,
-      newsSource: extras.news ? 'live' : prev.newsSource,
       macroProvider: extras.macro ? extras.macroProvider : prev.macroProvider,
+      news: extras.news ?? prev.news,
       newsProvider: extras.news ? extras.newsProvider : prev.newsProvider,
+      calendar: extras.calendar ?? prev.calendar,
+      hacks: extras.hacks ?? prev.hacks,
+      hn: extras.hn ?? prev.hn,
+      highlights: extras.highlights ?? prev.highlights,
     }
     if (liveRef.current) {
       setMarket(snapshot())
@@ -115,10 +125,20 @@ export function useMarketData() {
         ...m,
         macro: ex.macro ?? m.macro,
         news: ex.news ?? m.news,
-        macroSource: ex.macroSource,
-        newsSource: ex.newsSource,
+        macroSource: ex.macro ? 'live' : m.macroSource,
+        newsSource: ex.news ? 'live' : m.newsSource,
         macroProvider: ex.macroProvider,
         newsProvider: ex.newsProvider,
+        calendar: ex.calendar?.events ?? m.calendar,
+        halving: ex.calendar?.halving ?? m.halving,
+        calendarSource: ex.calendar ? 'live' : m.calendarSource,
+        calendarProvider: ex.calendar?.provider ?? m.calendarProvider,
+        hacks: ex.hacks ?? m.hacks,
+        hacksSource: ex.hacks ? 'live' : m.hacksSource,
+        hn: ex.hn ?? m.hn,
+        hnSource: ex.hn ? 'live' : m.hnSource,
+        highlights: ex.highlights ?? m.highlights,
+        highlightsSource: ex.highlights ? 'live' : m.highlightsSource,
       }))
     }
   }, [snapshot])

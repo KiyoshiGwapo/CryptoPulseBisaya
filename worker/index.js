@@ -165,8 +165,13 @@ async function produceMacro() {
 /* ------------------------------- News ------------------------------- */
 
 const FEEDS = [
-  { name: 'Cointelegraph', url: 'https://cointelegraph.com/rss' },
-  { name: 'Decrypt', url: 'https://decrypt.co/feed' },
+  { name: 'Cointelegraph', url: 'https://cointelegraph.com/rss', category: 'crypto' },
+  { name: 'Decrypt', url: 'https://decrypt.co/feed', category: 'crypto' },
+  { name: 'TechCrunch', url: 'https://techcrunch.com/feed/', category: 'ai' },
+  { name: 'The Verge', url: 'https://www.theverge.com/rss/index.xml', category: 'ai' },
+  { name: 'The Hacker News', url: 'https://feeds.feedburner.com/TheHackersNews', category: 'security' },
+  { name: 'BleepingComputer', url: 'https://www.bleepingcomputer.com/feed/', category: 'security' },
+  { name: 'SecurityWeek', url: 'https://www.securityweek.com/feed/', category: 'security' },
 ]
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
@@ -186,19 +191,24 @@ function decodeText(input) {
     .trim()
 }
 
-function parseFeed(xml, source) {
+function parseFeed(xml, source, category) {
   const out = []
-  const blocks = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || []
+  const blocks = xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/gi) || []
   for (const block of blocks) {
     const pick = (tag) => {
       const m = block.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, 'i'))
       return m ? decodeText(m[1]) : ''
     }
     const title = pick('title')
-    const link = (pick('link') || pick('guid')).split('?')[0]
-    const publishedAt = Date.parse(pick('pubDate'))
+    let link = pick('link') || pick('guid')
+    if (!link) {
+      const m = block.match(/<link[^>]*href="([^"]+)"/i)
+      if (m) link = decodeText(m[1])
+    }
+    link = String(link).split('?')[0]
+    const publishedAt = Date.parse(pick('pubDate') || pick('published') || pick('updated') || pick('dc:date'))
     if (!title || !Number.isFinite(publishedAt)) continue
-    out.push({ title, link, publishedAt, source })
+    out.push({ title, link, publishedAt, source, category })
   }
   return out
 }
@@ -244,9 +254,26 @@ const BULLISH =
 const BEARISH =
   /\b(crash|crashes|crashed|plunge|plunges|plunged|drop|drops|dropped|fall|falls|fell|slump|slumps|tumble|tumbles|tumbled|hack|hacked|exploit|exploited|lawsuit|sues|sued|ban|bans|banned|bearish|outflow|outflows|loss|losses|liquidat\w*|fear|fears|warning|fine|penalty|theft|stolen|sell-?off)\b/gi
 
-function matchTags(title) {
+const AI_TAGS = [
+  ['AI', /\b(ai|artificial intelligence|openai|anthropic|claude|chatgpt|gpt|llm|gemini|copilot|agentic|agents?)\b/i],
+  ['CHIPS', /\b(nvidia|chip|chips|semiconductor|tsmc|amd|gpu|data centers?)\b/i],
+  ['BIG TECH', /\b(apple|google|microsoft|meta|amazon|tesla|alphabet)\b/i],
+]
+
+const SECURITY_TAGS = [
+  ['SECURITY', /\b(security|cyber|hack\w*|breach\w*|vulnerab\w*|malware|ransomware|exploit\w*|phishing|zero-day)\b/i],
+  ['CVE', /\bcve-\d{4}-\d+|zero-day|vulnerab\w*|patched?\b/i],
+  ['EXPLOIT', /\b(hack\w*|breach\w*|exploit\w*|stolen|theft|scam\w*|phishing)\b/i],
+]
+
+function matchTags(title, category) {
   const tags = COIN_KEYWORDS.filter(([, re]) => re.test(title)).map(([tag]) => tag)
-  return tags.length ? tags.slice(0, 3) : ['CRYPTO']
+  const extra = category === 'ai' ? AI_TAGS : category === 'security' ? SECURITY_TAGS : []
+  for (const [tag, re] of extra) {
+    if (re.test(title) && !tags.includes(tag)) tags.push(tag)
+  }
+  if (!tags.length) tags.push(category === 'ai' ? 'TECH' : category === 'security' ? 'SECURITY' : 'CRYPTO')
+  return tags.slice(0, 3)
 }
 
 function scoreSentiment(title) {
@@ -257,32 +284,340 @@ function scoreSentiment(title) {
   return 'neutral'
 }
 
-async function produceNews() {
+async function collectNews() {
   const settled = await Promise.allSettled(FEEDS.map((f) => fetchText(f.url)))
-  let items = []
+  const raw = []
   settled.forEach((r, i) => {
-    if (r.status === 'fulfilled') items.push(...parseFeed(r.value, FEEDS[i].name))
+    if (r.status === 'fulfilled') raw.push(...parseFeed(r.value, FEEDS[i].name, FEEDS[i].category))
   })
-  if (!items.length) return json({ error: 'news feed unavailable' }, 502)
-
   const seen = new Set()
-  items = items
+  return raw
+    .filter((n) => Number.isFinite(n.publishedAt))
     .sort((a, b) => b.publishedAt - a.publishedAt)
     .filter((n) => {
-      const key = n.title.toLowerCase()
+      const key = n.title.toLowerCase().replace(/\s+/g, ' ')
       if (seen.has(key)) return false
       seen.add(key)
       return true
     })
-    .slice(0, 8)
-    .map((n, i) => ({
-      id: `${n.source}-${n.publishedAt}-${i}`,
-      ...n,
-      tags: matchTags(n.title),
-      sentiment: scoreSentiment(n.title),
-    }))
+}
 
-  return json({ source: 'live', provider: 'Cointelegraph & Decrypt', updatedAt: Date.now(), items }, 200, 120)
+const NEWS_PROVIDER = 'Cointelegraph, Decrypt, TechCrunch, The Verge, The Hacker News, BleepingComputer and SecurityWeek'
+
+async function produceNews() {
+  const raw = await collectNews()
+  if (!raw.length) return json({ error: 'news feed unavailable' }, 502)
+  const items = raw.slice(0, 100).map((n, i) => ({
+    id: `${n.source}-${n.publishedAt}-${i}`,
+    ...n,
+    tags: matchTags(n.title, n.category),
+    sentiment: scoreSentiment(n.title),
+  }))
+  return json({ source: 'live', provider: NEWS_PROVIDER, updatedAt: Date.now(), items }, 200, 120)
+}
+
+const STOPWORDS = new Set(
+  'with from that this will have into after over amid says said more than about their they what when where which your you for and the are was were has been its his her not but can could would should new may out now how why who all one two top big just like get gets set sets first next here ahead report reports live update updates today week year years market markets crypto cryptocurrency bitcoin price prices against between while under still back down off own per via inc corp after before over also into more most some such only other others about there these those being made make makes made'.split(
+    ' ',
+  ),
+)
+
+function storyTokens(title) {
+  const out = new Set()
+  for (const w of String(title || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)) {
+    if (w.length >= 4 && !STOPWORDS.has(w)) out.add(w)
+  }
+  return out
+}
+
+async function produceHighlights() {
+  const raw = await collectNews()
+  if (!raw.length) return json({ error: 'news feed unavailable' }, 502)
+  const cutoff = Date.now() - 7 * 86400000
+  const week = raw.filter((n) => n.publishedAt >= cutoff)
+
+  const clusters = []
+  for (const item of week) {
+    const toks = storyTokens(item.title)
+    let best = null
+    let bestScore = 0
+    for (const c of clusters) {
+      if (c.category !== item.category) continue
+      let overlap = 0
+      for (const t of toks) if (c.tokens.has(t)) overlap++
+      const score = overlap / Math.max(1, Math.min(toks.size, c.tokens.size))
+      if (overlap >= 2 && score >= 0.25 && score > bestScore) {
+        best = c
+        bestScore = score
+      }
+    }
+    if (best) {
+      best.items.push(item)
+      for (const t of toks) best.tokens.add(t)
+    } else {
+      clusters.push({ category: item.category, tokens: new Set(toks), items: [item] })
+    }
+  }
+
+  const ranked = clusters
+    .map((c) => {
+      const sorted = [...c.items].sort((a, b) => b.publishedAt - a.publishedAt)
+      const lead = sorted[0]
+      return {
+        id: `hl-${lead.source}-${lead.publishedAt}`,
+        ...lead,
+        tags: matchTags(lead.title, lead.category),
+        sentiment: scoreSentiment(lead.title),
+        coverage: c.items.length,
+        sources: [...new Set(c.items.map((i) => i.source))],
+        related: sorted.slice(1, 5).map((i) => ({ title: i.title, link: i.link, source: i.source, publishedAt: i.publishedAt })),
+      }
+    })
+    .sort((a, b) => b.coverage - a.coverage || b.publishedAt - a.publishedAt)
+
+  return json(
+    {
+      source: 'live',
+      provider: 'public RSS feeds',
+      updatedAt: Date.now(),
+      windowDays: 7,
+      scanned: week.length,
+      items: ranked.slice(0, 12),
+    },
+    200,
+    120,
+  )
+}
+
+/* ------------------------- Hacks, calendar, HN ------------------------- */
+
+const LLAMA_HACKS_URL = 'https://api.llama.fi/hacks'
+
+async function produceHacks() {
+  const rows = JSON.parse(await fetchText(LLAMA_HACKS_URL, 12000))
+  if (!Array.isArray(rows)) throw new Error('hacks feed unavailable')
+  const now = Date.now()
+  const mapped = rows
+    .filter((r) => Number.isFinite(r?.date))
+    .map((r) => ({
+      id: `${r.name}-${r.date}-${r.amount || 0}`,
+      date: r.date * 1000,
+      name: r.name || 'Unknown',
+      technique: r.technique || r.classification || 'Unknown',
+      classification: r.classification || 'Unknown',
+      amount: Number(r.amount) || 0,
+      chain: Array.isArray(r.chain) ? r.chain.slice(0, 2).join(', ') : '',
+      targetType: r.targetType || '',
+    }))
+    .filter((r) => r.date <= now + 86400000)
+    .sort((a, b) => b.date - a.date)
+  const last30 = mapped.filter((r) => now - r.date <= 30 * 86400000)
+  const items = mapped.filter((r) => now - r.date <= 45 * 86400000).slice(0, 24)
+  if (!mapped.length) throw new Error('hacks feed unavailable')
+  return json(
+    {
+      source: 'live',
+      provider: 'DeFiLlama',
+      updatedAt: now,
+      total30d: last30.reduce((a, r) => a + r.amount, 0),
+      count30d: last30.length,
+      items,
+    },
+    200,
+    600,
+  )
+}
+
+const FF_CAL_URL = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json'
+const FF_CAL_XML_URL = 'https://nfs.faireconomy.media/ff_calendar_thisweek.xml'
+const HEIGHT_URLS = [
+  'https://mempool.space/api/blocks/tip/height',
+  'https://blockchain.info/q/getblockcount',
+  'https://blockstream.info/api/blocks/tip/height',
+]
+const NEXT_HALVING_HEIGHT = 1050000
+const CAL_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
+
+function cleanEvent(e) {
+  return {
+    title: String(e.title || '').trim(),
+    country: String(e.country || '').trim(),
+    date: Number(e.date),
+    impact: e.impact || 'Low',
+    forecast: e.forecast == null ? '' : String(e.forecast),
+    previous: e.previous == null ? '' : String(e.previous),
+    actual: e.actual == null ? '' : String(e.actual),
+  }
+}
+
+/** Fallback parser for the XML weekly feed. Times are US Eastern. */
+function parseFfXml(xml) {
+  const out = []
+  for (const block of xml.match(/<event>[\s\S]*?<\/event>/gi) || []) {
+    const pick = (tag) => {
+      const m = block.match(new RegExp(`<${tag}>([\\s\\S]*?)<\\/${tag}>`, 'i'))
+      return m ? decodeText(m[1]) : ''
+    }
+    const dateStr = pick('date')
+    const timeStr = pick('time')
+    const naive = Date.parse(`${dateStr} ${timeStr} GMT`)
+    if (!pick('title') || !Number.isFinite(naive)) continue
+    let offsetMin = -300
+    try {
+      const tz = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'shortOffset' }).formatToParts(new Date(naive)).find((p) => p.type === 'timeZoneName')?.value
+      const m = /GMT([+-]\d+)(?::(\d+))?/.exec(tz || '')
+      if (m) offsetMin = Number(m[1]) * 60 + (Number(m[1]) < 0 ? -1 : 1) * Number(m[2] || 0)
+    } catch {
+      /* keep ET default */
+    }
+    out.push(
+      cleanEvent({
+        title: pick('title'),
+        country: pick('country'),
+        date: naive - offsetMin * 60000,
+        impact: pick('impact'),
+        forecast: pick('forecast'),
+        previous: pick('previous'),
+        actual: pick('actual'),
+      }),
+    )
+  }
+  return out.filter((e) => Number.isFinite(e.date) && e.title).sort((a, b) => a.date - b.date)
+}
+
+const TV_CAL_URL = 'https://economic-calendar.tradingview.com/events'
+const TV_HIGH_RE =
+  /\b(cpi|inflation|interest rate|rate decision|nonfarm|payrolls|gdp|unemployment rate|ppi|retail sales|fomc|fed chair|ecb|boe|boj|rate statement|monetary policy|consumer confidence|ism|pmi|durable goods|jobless claims)\b/i
+const TV_MEDIUM_RE =
+  /\b(confidence|sentiment|trade balance|industrial production|housing|home sales|construction|manufacturing|services|employment change|wage|earnings|exports|imports|current account|budget|debt|business activity)\b/i
+
+const TV_NOISE_RE = /\b(auction|bid-to-cover|allotted|usda|export inspections|stock change|rig count|chain store)\b/i
+
+function tvValue(raw, unit) {
+  if (raw == null || raw === '') return ''
+  if (typeof raw === 'number') return `${raw}${unit || ''}`
+  return String(raw)
+}
+
+/** Fallback source: TradingView's public economic calendar endpoint. */
+async function fetchTvEvents() {
+  const from = new Date(Date.now() - 86400000).toISOString()
+  const to = new Date(Date.now() + 7 * 86400000).toISOString()
+  const url = `${TV_CAL_URL}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&countries=US,EU,GB,JP,CA,AU,CH,NZ,CN`
+  const data = JSON.parse(
+    await fetchText(url, 10000, {
+      'user-agent': CAL_UA,
+      origin: 'https://www.tradingview.com',
+      referer: 'https://www.tradingview.com/',
+    }),
+  )
+  const rows = Array.isArray(data?.result) ? data.result : []
+  return rows
+    .filter((r) => r?.title && !TV_NOISE_RE.test(r.title))
+    .map((r) => {
+      const impact = TV_HIGH_RE.test(r.title || '')
+        ? 'High'
+        : r.importance >= 1 || TV_MEDIUM_RE.test(r.title || '')
+          ? 'Medium'
+          : 'Low'
+      return cleanEvent({
+        title: r.title,
+        country: r.country || r.currency,
+        date: Date.parse(r.date),
+        impact,
+        forecast: tvValue(r.forecastRaw ?? r.forecast, r.unit),
+        previous: tvValue(r.previousRaw ?? r.previous, r.unit),
+        actual: tvValue(r.actualRaw ?? r.actual, r.unit),
+      })
+    })
+    .filter((e) => Number.isFinite(e.date) && e.title)
+    .sort((a, b) => a.date - b.date)
+}
+
+async function fetchCalendarEvents() {
+  const headers = { 'user-agent': CAL_UA, accept: '*/*' }
+  try {
+    const rows = JSON.parse(await fetchText(FF_CAL_URL, 9000, headers))
+    if (Array.isArray(rows) && rows.length) {
+      const events = rows
+        .map((r) => cleanEvent({ ...r, date: Date.parse(r.date) }))
+        .filter((e) => Number.isFinite(e.date) && e.title)
+        .sort((a, b) => a.date - b.date)
+      if (events.length) return { events, provider: 'ForexFactory' }
+    }
+  } catch {
+    /* try the XML feed next */
+  }
+  try {
+    const events = parseFfXml(await fetchText(FF_CAL_XML_URL, 9000, headers))
+    if (events.length) return { events, provider: 'ForexFactory' }
+  } catch {
+    /* try TradingView next */
+  }
+  try {
+    const events = await fetchTvEvents()
+    if (events.length) return { events, provider: 'TradingView' }
+  } catch {
+    /* calendar stays empty; halving still works */
+  }
+  return { events: [], provider: null }
+}
+
+async function fetchBlockHeight() {
+  for (const url of HEIGHT_URLS) {
+    try {
+      const res = await fetchText(url, 6000)
+      const height = parseInt(String(res).trim(), 10)
+      if (Number.isFinite(height) && height > 0 && height < NEXT_HALVING_HEIGHT) return height
+    } catch {
+      /* try the next block explorer */
+    }
+  }
+  return null
+}
+
+async function produceCalendar() {
+  const [calRes, height] = await Promise.all([fetchCalendarEvents(), fetchBlockHeight()])
+  const events = calRes?.events || []
+  const provider = calRes?.provider || null
+
+  let halving = null
+  if (height) {
+    const blocksLeft = NEXT_HALVING_HEIGHT - height
+    halving = { height, targetHeight: NEXT_HALVING_HEIGHT, blocksLeft, eta: Date.now() + blocksLeft * 10 * 60000 }
+  }
+
+  // A 502 lets the edge serve the last good copy instead of caching a partial payload.
+  if (!halving) return json({ error: 'calendar unavailable' }, 502)
+  return json(
+    {
+      source: 'live',
+      provider: provider ? `${provider} · mempool.space` : 'mempool.space',
+      updatedAt: Date.now(),
+      events,
+      halving,
+    },
+    200,
+    300,
+  )
+}
+
+const HN_URL = 'https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=15'
+
+async function produceHn() {
+  const data = JSON.parse(await fetchText(HN_URL, 8000))
+  const hits = Array.isArray(data?.hits) ? data.hits : []
+  if (!hits.length) throw new Error('hn feed unavailable')
+  const items = hits.map((h) => ({
+    id: String(h.objectID),
+    title: h.title || '(untitled)',
+    url: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`,
+    points: h.points || 0,
+    comments: h.num_comments || 0,
+    source: 'Hacker News',
+    publishedAt: h.created_at_i ? h.created_at_i * 1000 : Date.now(),
+  }))
+  return json({ source: 'live', provider: 'Hacker News', updatedAt: Date.now(), items }, 200, 180)
 }
 
 /* ------------------------------ Routing ------------------------------ */
@@ -312,7 +647,7 @@ function jsonResponse(body, cacheSeconds, extraHeaders = {}) {
  */
 async function cachedJson(key, ttlSeconds, producer, ctx, staleSeconds = 0) {
   const store = await getStore()
-  const cacheKey = new Request(`https://cryptopulse-bisaya.internal/${key}?v=2`, { method: 'GET' })
+  const cacheKey = new Request(`https://cryptopulse-bisaya.internal/${key}?v=7`, { method: 'GET' })
   let hit = null
   if (store) {
     try {
@@ -367,6 +702,10 @@ export async function handleApi(request, ctx, env) {
     if (pathname === '/api/fng') return await cachedJson('fng', 600, produceFng, ctx, 86400)
     if (pathname === '/api/macro') return await cachedJson('macro', 45, produceMacro, ctx, 3600)
     if (pathname === '/api/news') return await cachedJson('news', 120, produceNews, ctx, 3600)
+    if (pathname === '/api/highlights') return await cachedJson('highlights', 120, produceHighlights, ctx, 3600)
+    if (pathname === '/api/hacks') return await cachedJson('hacks', 600, produceHacks, ctx, 86400)
+    if (pathname === '/api/calendar') return await cachedJson('calendar', 300, produceCalendar, ctx, 604800)
+    if (pathname === '/api/hn') return await cachedJson('hn', 180, produceHn, ctx, 3600)
     return json({ error: 'not found' }, 404)
   } catch (err) {
     return json({ error: String(err?.message || err) }, 500)

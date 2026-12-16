@@ -73,3 +73,49 @@ export function timeAgo(ms) {
 export function fmtDateShort(ms) {
   return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
+
+/** Times on the calendar are shown in Philippine time. */
+export function fmtPhtTime(ms) {
+  return new Date(ms).toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Manila',
+  })
+}
+
+export function fmtPhtDate(ms) {
+  return new Date(ms).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'Asia/Manila',
+  })
+}
+
+export function fmtPhtDay(ms) {
+  return new Date(ms).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'Asia/Manila',
+  })
+}
+
+export function fmtPhtDateTime(ms) {
+  return new Date(ms).toLocaleString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Manila',
+  })
+}
+
+const phtDayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' })
+
+export function phtDayKeyOf(ms) {
+  return phtDayKey.format(new Date(ms))
+}

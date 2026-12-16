@@ -11,14 +11,16 @@ export function Footer({ market }) {
           </span>
           <div>
             <div className="font-display text-[13px] font-bold tracking-tight text-white">CryptoPulse Bisaya</div>
-            <div className="text-[10.5px] text-slate-500">Markets · mood · heatmap · watchlist</div>
+            <div className="text-[10.5px] text-slate-500">Overview · markets · crypto · highlights · AI & tech · security · news · calendar</div>
           </div>
         </div>
         <p className="max-w-2xl text-[11px] leading-relaxed text-slate-500 lg:text-right">
           Prices and market caps come from CoinGecko, with CoinLore as a backup feed, and live ticks streamed from
-          Coinbase or Kraken. Sentiment comes from Alternative.me. Macro levels come from Yahoo Finance, and headlines
-          come from Cointelegraph and Decrypt RSS. Each panel falls back to labelled sample data when its feed is
-          offline. Nothing here is financial advice.
+          Coinbase or Kraken. Sentiment comes from Alternative.me. Macro levels come from Yahoo Finance. Headlines come
+          from public RSS feeds (Cointelegraph, Decrypt, TechCrunch, The Verge, The Hacker News, BleepingComputer,
+          SecurityWeek) and Hacker News. Exploits come from DeFiLlama, the calendar from ForexFactory, and the halving
+          block height from mempool.space. Each panel falls back to labelled sample data when its feed is offline.
+          Nothing here is financial advice.
         </p>
       </div>
       <div className="border-t border-white/[0.05]">

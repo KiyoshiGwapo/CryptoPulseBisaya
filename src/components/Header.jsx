@@ -1,15 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Activity, RefreshCw } from 'lucide-react'
 import { fmtClock, fmtPriceShort } from '../lib/format'
+import { ROUTES, navigate } from '../lib/router'
 import { Pct } from './ui'
-
-const NAV = [
-  { label: 'Markets', href: '#markets' },
-  { label: 'Heatmap', href: '#heatmap' },
-  { label: 'Sentiment', href: '#sentiment' },
-  { label: 'Movers', href: '#movers' },
-  { label: 'News', href: '#news' },
-]
 
 function useClock() {
   const [now, setNow] = useState(() => new Date())
@@ -35,7 +28,13 @@ function StatusPill({ status }) {
   )
 }
 
-export function Header({ market, status, refreshing, refresh, onSelectCoin }) {
+function onNavClick(e, path) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+  e.preventDefault()
+  navigate(path)
+}
+
+export function Header({ market, status, refreshing, refresh, onSelectCoin, route = '/' }) {
   const now = useClock()
   const utc = new Date(now.getTime() + now.getTimezoneOffset() * 60000)
   const tickerCoins = market.coins.slice(0, 16)
@@ -44,34 +43,39 @@ export function Header({ market, status, refreshing, refresh, onSelectCoin }) {
     <header className="sticky top-0 z-40">
       <div className="border-b border-white/[0.06] bg-void/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 sm:px-6 lg:px-8">
-          <a href="#top" className="flex shrink-0 items-center gap-2.5">
+          <a href="/" onClick={(e) => onNavClick(e, '/')} className="flex shrink-0 items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-glow to-glow-2 text-void shadow-[0_0_24px_-4px_rgba(201,246,79,0.55)]">
               <Activity size={18} strokeWidth={2.6} />
             </span>
             <span className="leading-none">
-              <span className="block font-display text-[15px] font-bold tracking-tight text-white">
-                CryptoPulse
-              </span>
-              <span className="mt-0.5 block text-[9.5px] font-semibold uppercase tracking-[0.28em] text-glow/80">
-                Bisaya
-              </span>
+              <span className="block font-display text-[15px] font-bold tracking-tight text-white">CryptoPulse</span>
+              <span className="mt-0.5 block text-[9.5px] font-semibold uppercase tracking-[0.28em] text-glow/80">Bisaya</span>
             </span>
           </a>
 
-          <nav className="ml-4 hidden items-center gap-1 md:flex">
-            {NAV.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="rounded-lg px-3 py-2 text-[13px] font-medium text-slate-400 transition hover:bg-white/[0.04] hover:text-white"
-              >
-                {item.label}
-              </a>
-            ))}
+          <nav className="no-scrollbar -mx-1 hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-full border border-white/[0.07] bg-white/[0.025] p-1 lg:mx-4 lg:flex">
+            {ROUTES.map((item) => {
+              const active = route === item.path
+              return (
+                <a
+                  key={item.path}
+                  href={item.path}
+                  onClick={(e) => onNavClick(e, item.path)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition ${
+                    active
+                      ? 'bg-glow font-semibold text-void shadow-[0_0_22px_-6px_rgba(201,246,79,0.6)]'
+                      : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              )
+            })}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2.5">
-            <span className="mono hidden text-[11px] text-slate-500 lg:inline-flex lg:items-center lg:gap-2">
+          <div className="ml-auto flex items-center gap-2.5 lg:ml-0">
+            <span className="mono hidden text-[11px] text-slate-500 xl:inline-flex xl:items-center xl:gap-2">
               <span className="h-3 w-px bg-white/10" />
               LOCAL {fmtClock(now)}
               <span className="text-slate-700">/</span>
@@ -89,6 +93,28 @@ export function Header({ market, status, refreshing, refresh, onSelectCoin }) {
               <RefreshCw size={15} className={refreshing ? 'spin-slow' : ''} />
             </button>
           </div>
+        </div>
+
+        {/* Compact nav row for tablet and phone */}
+        <div className="mx-auto max-w-[1440px] px-4 pb-3 sm:px-6 lg:hidden lg:px-8">
+          <nav className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-full border border-white/[0.07] bg-white/[0.025] p-1">
+            {ROUTES.map((item) => {
+              const active = route === item.path
+              return (
+                <a
+                  key={item.path}
+                  href={item.path}
+                  onClick={(e) => onNavClick(e, item.path)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition ${
+                    active ? 'bg-glow font-semibold text-void' : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              )
+            })}
+          </nav>
         </div>
       </div>
 

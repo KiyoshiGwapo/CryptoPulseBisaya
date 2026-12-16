@@ -56,6 +56,10 @@ export function buildMarket(
     newsSource = 'sample',
     macroProvider = null,
     newsProvider = null,
+    calendar = null,
+    hacks = null,
+    hn = null,
+    highlights = null,
   } = {},
 ) {
   const n = coins.length || 1
@@ -189,5 +193,15 @@ export function buildMarket(
     news: news ?? NEWS,
     newsSource,
     newsProvider,
+    calendar: calendar?.events ?? [],
+    halving: calendar?.halving ?? null,
+    calendarSource: calendar ? 'live' : 'sample',
+    calendarProvider: calendar?.provider ?? null,
+    hacks: hacks ?? null,
+    hacksSource: hacks ? 'live' : 'sample',
+    hn: hn ?? [],
+    hnSource: hn ? 'live' : 'sample',
+    highlights: highlights ?? null,
+    highlightsSource: highlights ? 'live' : 'sample',
   }
 }
