@@ -1,6 +1,7 @@
-import { useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { coinTicker } from '../lib/colors'
 import { fmtPct } from '../lib/format'
+import { coinLogoUrls } from '../lib/logos'
 
 function smoothPath(pts) {
   if (pts.length < 2) return ''
@@ -85,19 +86,52 @@ export function Sparkline({
 }
 
 const CHIP_SIZES = {
+  xxs: 'h-4 w-4 rounded-[5px] text-[6px]',
   xs: 'h-6 w-6 rounded-lg text-[8px]',
   sm: 'h-8 w-8 rounded-[10px] text-[10px]',
   md: 'h-10 w-10 rounded-xl text-[11px]',
   lg: 'h-14 w-14 rounded-2xl text-base',
 }
 
-/** Monogram coin badge with brand-tinted ring. */
+/** Coin badge: real logo when one loads, monogram fallback otherwise. */
 export function CoinChip({ coin, size = 'sm' }) {
   const color = coin?.color || '#94a3b8'
+  const urls = coinLogoUrls(coin)
+  const [idx, setIdx] = useState(0)
+
+  useEffect(() => {
+    setIdx(0)
+  }, [coin?.symbol, coin?.image])
+
+  const src = urls[idx]
+  const box = `inline-flex shrink-0 select-none items-center justify-center overflow-hidden font-display font-bold tracking-tight ${
+    CHIP_SIZES[size] || CHIP_SIZES.sm
+  }`
+
+  if (src) {
+    return (
+      <span
+        aria-hidden="true"
+        className={box}
+        style={{ backgroundColor: `${color}12`, boxShadow: `inset 0 0 0 1px ${color}2e` }}
+      >
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={() => setIdx((i) => i + 1)}
+          className="h-[76%] w-[76%] object-contain"
+        />
+      </span>
+    )
+  }
+
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 select-none items-center justify-center font-display font-bold tracking-tight ${CHIP_SIZES[size] || CHIP_SIZES.sm}`}
+      className={box}
       style={{ color, backgroundColor: `${color}1c`, boxShadow: `inset 0 0 0 1px ${color}3d` }}
     >
       {coinTicker(coin?.symbol)}

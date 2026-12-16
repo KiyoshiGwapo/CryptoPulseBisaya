@@ -1,5 +1,5 @@
 import { fmtPct, fmtPriceShort } from '../lib/format'
-import { PanelHead } from './ui'
+import { CoinChip, PanelHead } from './ui'
 
 function cellBackground(pct) {
   const v = Math.abs(pct ?? 0)
@@ -63,8 +63,11 @@ export function Heatmap({ market, onSelect }) {
             >
               {big ? (
                 <>
-                  <span className="font-display text-[15px] font-bold leading-none tracking-tight text-white">
-                    {c.symbol}
+                  <span className="flex items-center gap-2">
+                    <CoinChip coin={c} size="md" />
+                    <span className="font-display text-[15px] font-bold leading-none tracking-tight text-white">
+                      {c.symbol}
+                    </span>
                   </span>
                   <span className="min-w-0">
                     <span className="mono block text-[13px] font-medium leading-tight text-white/90">
@@ -80,8 +83,11 @@ export function Heatmap({ market, onSelect }) {
                 </>
               ) : (
                 <>
-                  <span className="truncate font-display text-[11px] font-bold leading-none tracking-tight text-white">
-                    {c.symbol}
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <CoinChip coin={c} size="xxs" />
+                    <span className="truncate font-display text-[11px] font-bold leading-none tracking-tight text-white">
+                      {c.symbol}
+                    </span>
                   </span>
                   <span className="mono block text-[10px] font-medium leading-none text-white/80">
                     {fmtPct(c.change24h)}

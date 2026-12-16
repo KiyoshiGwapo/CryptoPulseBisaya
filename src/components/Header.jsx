@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Activity, RefreshCw } from 'lucide-react'
 import { fmtClock, fmtPriceShort } from '../lib/format'
 import { ROUTES, navigate } from '../lib/router'
-import { Pct } from './ui'
+import { CoinChip, Pct } from './ui'
 
 function useClock() {
   const [now, setNow] = useState(() => new Date())
@@ -131,6 +131,7 @@ export function Header({ market, status, refreshing, refresh, onSelectCoin, rout
                   tabIndex={copy === 1 ? -1 : 0}
                   className="flex items-center gap-2 whitespace-nowrap px-4 text-xs transition hover:opacity-80"
                 >
+                  <CoinChip coin={c} size="xxs" />
                   <span className="font-display text-[11px] font-bold tracking-wide text-slate-200">{c.symbol}</span>
                   <span className="mono text-[11.5px] text-slate-400">{fmtPriceShort(c.price)}</span>
                   <Pct value={c.change24h} className="text-[11px]" />

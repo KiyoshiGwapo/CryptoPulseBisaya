@@ -51,6 +51,7 @@ function mapCoins(rows) {
         id: c.id,
         symbol,
         name: c.name,
+        image: c.image || null,
         price,
         change1h: c.price_change_percentage_1h_in_currency ?? 0,
         change24h: c.price_change_percentage_24h_in_currency ?? c.price_change_percentage_24h ?? 0,
