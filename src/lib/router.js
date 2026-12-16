@@ -19,9 +19,11 @@ function normalize(pathname) {
 }
 
 export function navigate(to) {
-  const next = normalize(to)
-  if (next === normalize(window.location.pathname)) return
+  const [path, query] = String(to).split('?')
+  const next = normalize(path) + (query ? `?${query}` : '')
+  if (next === window.location.pathname + window.location.search) return
   window.history.pushState({}, '', next)
+  window.scrollTo({ top: 0 })
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
 
@@ -29,7 +31,7 @@ export function useRoute() {
   const [path, setPath] = useState(() => normalize(window.location.pathname))
 
   useEffect(() => {
-    const onPop = () => setPath(normalize(window.location.pathname))
+    const onPop = () => setPath(normalize(window.location.pathname) + '')
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])

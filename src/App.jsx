@@ -107,7 +107,7 @@ export default function App() {
         route={route}
       />
 
-      <main key={route}>{page}</main>
+      <main key={route + window.location.search}>{page}</main>
 
       <Footer market={market} />
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Activity, RefreshCw } from 'lucide-react'
+import { Activity, Moon, RefreshCw, Sun } from 'lucide-react'
 import { fmtClock, fmtPriceShort } from '../lib/format'
 import { ROUTES, navigate } from '../lib/router'
 import { CoinChip, Pct } from './ui'
@@ -32,6 +32,31 @@ function onNavClick(e, path) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
   e.preventDefault()
   navigate(path)
+}
+
+function ThemeButton() {
+  const [light, setLight] = useState(() => document.documentElement.getAttribute('data-theme') === 'light')
+  const toggle = () => {
+    const next = light ? 'dark' : 'light'
+    document.documentElement.setAttribute('data-theme', next)
+    try {
+      localStorage.setItem('cpb:theme', next)
+    } catch {
+      /* private mode */
+    }
+    setLight(!light)
+  }
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label="Toggle light or dark theme"
+      title="Light / dark"
+      className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition hover:border-glow/40 hover:text-glow"
+    >
+      {light ? <Moon size={15} /> : <Sun size={15} />}
+    </button>
+  )
 }
 
 export function Header({ market, status, refreshing, refresh, onSelectCoin, route = '/' }) {
@@ -92,6 +117,7 @@ export function Header({ market, status, refreshing, refresh, onSelectCoin, rout
             >
               <RefreshCw size={15} className={refreshing ? 'spin-slow' : ''} />
             </button>
+            <ThemeButton />
           </div>
         </div>
 

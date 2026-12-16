@@ -206,3 +206,13 @@
 .spin-slow {
   animation: spin-slow 0.9s linear infinite;
 }
+
+/* Light theme: the dark UI is inverted, pictures are flipped back so they keep their colours. */
+html[data-theme='light'] {
+  filter: invert(1) hue-rotate(180deg);
+  color-scheme: light;
+}
+html[data-theme='light'] img,
+html[data-theme='light'] video {
+  filter: invert(1) hue-rotate(180deg);
+}

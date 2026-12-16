@@ -172,6 +172,12 @@ const FEEDS = [
   { name: 'The Hacker News', url: 'https://feeds.feedburner.com/TheHackersNews', category: 'security' },
   { name: 'BleepingComputer', url: 'https://www.bleepingcomputer.com/feed/', category: 'security' },
   { name: 'SecurityWeek', url: 'https://www.securityweek.com/feed/', category: 'security' },
+  { name: 'CNBC', url: 'https://www.cnbc.com/id/100003114/device/rss/rss.html', category: 'markets' },
+  { name: 'MarketWatch', url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories', category: 'markets' },
+  { name: 'Federal Reserve', url: 'https://www.federalreserve.gov/feeds/press_all.xml', category: 'macro' },
+  { name: 'BBC Business', url: 'https://feeds.bbci.co.uk/news/business/rss.xml', category: 'macro' },
+  { name: 'Finextra', url: 'https://www.finextra.com/rss/headlines.aspx', category: 'banking' },
+  { name: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', category: 'world' },
 ]
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
@@ -191,6 +197,27 @@ function decodeText(input) {
     .trim()
 }
 
+/** Pull a story picture out of a raw RSS/Atom block (media, enclosure or first <img>). */
+function extractImage(block) {
+  const attr = (tag, name) => {
+    const re = new RegExp(`<${tag}\\b[^>]*?\\b${name}=["']([^"']+)["'][^>]*>`, 'gi')
+    return [...block.matchAll(re)].map((m) => ({ tag: m[0], url: m[1] }))
+  }
+  const cands = []
+  for (const c of attr('media:content', 'url')) {
+    if (!/medium=["']video|type=["']video/i.test(c.tag)) cands.push(c.url)
+  }
+  for (const c of attr('media:thumbnail', 'url')) cands.push(c.url)
+  for (const c of attr('enclosure', 'url')) if (/type=["']image|\.(jpe?g|png|webp|gif)(\?|$)/i.test(c.tag)) cands.push(c.url)
+  const html = block.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+  for (const m of html.matchAll(/<img[^>]+src=["']([^"']+)["']/gi)) cands.push(m[1])
+  for (const raw of cands) {
+    const url = raw.replace(/&amp;/g, '&').trim()
+    if (/^https?:\/\//i.test(url) && !/(pixel|tracker|feedburner\.com\/~|1x1|\/ads?\/|emoji)/i.test(url)) return url
+  }
+  return null
+}
+
 function parseFeed(xml, source, category) {
   const out = []
   const blocks = xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/gi) || []
@@ -208,7 +235,7 @@ function parseFeed(xml, source, category) {
     link = String(link).split('?')[0]
     const publishedAt = Date.parse(pick('pubDate') || pick('published') || pick('updated') || pick('dc:date'))
     if (!title || !Number.isFinite(publishedAt)) continue
-    out.push({ title, link, publishedAt, source, category })
+    out.push({ title, link, publishedAt, source, category, image: extractImage(block) })
   }
   return out
 }
@@ -272,7 +299,8 @@ function matchTags(title, category) {
   for (const [tag, re] of extra) {
     if (re.test(title) && !tags.includes(tag)) tags.push(tag)
   }
-  if (!tags.length) tags.push(category === 'ai' ? 'TECH' : category === 'security' ? 'SECURITY' : 'CRYPTO')
+  const fallbackTag = { ai: 'TECH', security: 'SECURITY', markets: 'MARKETS', macro: 'MACRO', banking: 'BANKS', world: 'WORLD' }
+  if (!tags.length) tags.push(fallbackTag[category] || 'CRYPTO')
   return tags.slice(0, 3)
 }
 
@@ -284,6 +312,43 @@ function scoreSentiment(title) {
   return 'neutral'
 }
 
+const OG_CACHE = new Map()
+
+/** Some feeds ship no picture. Read the article's og:image so every story still gets one. */
+async function fetchOgImage(link) {
+  if (OG_CACHE.has(link)) return OG_CACHE.get(link)
+  let img = null
+  try {
+    const html = await fetchText(link, 4500, { 'user-agent': CAL_UA, accept: 'text/html' })
+    const head = html.slice(0, 120000)
+    const m =
+      head.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*content=["']([^"']+)["']/i) ||
+      head.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i)
+    if (m) img = m[1].replace(/&amp;/g, '&').trim()
+    if (img && !/^https?:\/\//i.test(img)) img = null
+  } catch {
+    /* leave without a picture */
+  }
+  if (OG_CACHE.size > 600) OG_CACHE.clear()
+  OG_CACHE.set(link, img)
+  return img
+}
+
+async function addMissingImages(items) {
+  const missing = items.filter((n) => !n.image && n.link)
+  const fresh = []
+  for (const n of missing) {
+    if (OG_CACHE.has(n.link)) n.image = OG_CACHE.get(n.link)
+    else fresh.push(n)
+  }
+  // At most 30 new page fetches per request keeps us inside the Worker subrequest limit; the cache fills the rest on later calls.
+  await Promise.allSettled(
+    fresh.slice(0, 30).map(async (n) => {
+      n.image = await fetchOgImage(n.link)
+    }),
+  )
+}
+
 async function collectNews() {
   const settled = await Promise.allSettled(FEEDS.map((f) => fetchText(f.url)))
   const raw = []
@@ -291,7 +356,7 @@ async function collectNews() {
     if (r.status === 'fulfilled') raw.push(...parseFeed(r.value, FEEDS[i].name, FEEDS[i].category))
   })
   const seen = new Set()
-  return raw
+  const list = raw
     .filter((n) => Number.isFinite(n.publishedAt))
     .sort((a, b) => b.publishedAt - a.publishedAt)
     .filter((n) => {
@@ -300,16 +365,28 @@ async function collectNews() {
       seen.add(key)
       return true
     })
+  await addMissingImages(list.slice(0, 160))
+  return list
 }
 
-const NEWS_PROVIDER = 'Cointelegraph, Decrypt, TechCrunch, The Verge, The Hacker News, BleepingComputer and SecurityWeek'
+const NEWS_PROVIDER =
+  'Cointelegraph, Decrypt, TechCrunch, The Verge, The Hacker News, BleepingComputer, SecurityWeek, CNBC, MarketWatch, Federal Reserve, BBC and Finextra'
+
+const HIGH_IMPACT_RE =
+  /\b(sec|etf|fed|fomc|cpi|inflation|rate cut|rate hike|interest rates?|tariffs?|ban|banned|hack|hacked|exploit|stolen|lawsuit|sues|approval|approves|record|crash|plunge|surge|soar|liquidat\w*|bankrupt\w*|breach|zero-day|ransomware|recession|default|war|sanctions?)\b/i
+
+function coinAssets(title) {
+  return COIN_KEYWORDS.filter(([, re]) => re.test(title)).map(([tag]) => tag)
+}
 
 async function produceNews() {
   const raw = await collectNews()
   if (!raw.length) return json({ error: 'news feed unavailable' }, 502)
-  const items = raw.slice(0, 100).map((n, i) => ({
+  const items = raw.slice(0, 160).map((n, i) => ({
     id: `${n.source}-${n.publishedAt}-${i}`,
     ...n,
+    assets: coinAssets(n.title),
+    impact: HIGH_IMPACT_RE.test(n.title),
     tags: matchTags(n.title, n.category),
     sentiment: scoreSentiment(n.title),
   }))
@@ -366,6 +443,7 @@ async function produceHighlights() {
       return {
         id: `hl-${lead.source}-${lead.publishedAt}`,
         ...lead,
+        image: lead.image || sorted.find((i) => i.image)?.image || null,
         tags: matchTags(lead.title, lead.category),
         sentiment: scoreSentiment(lead.title),
         coverage: c.items.length,

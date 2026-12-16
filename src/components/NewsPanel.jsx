@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react'
 import { PanelHead } from './ui'
 import { Link } from './Link'
+import { NewsThumb } from './NewsWire'
 
 const SENTIMENT = {
   long: { label: 'LONG', cls: 'border-glow/25 bg-glow/10 text-glow' },
@@ -21,7 +22,7 @@ function ago(item) {
 export function NewsPanel({ market }) {
   const live = market.newsSource === 'live'
   const provider = market.newsProvider
-  const items = (market.news || []).slice(0, 8)
+  const items = (market.news || []).filter((n) => (n.category || 'crypto') === 'crypto' || n.impact).slice(0, 10)
 
   return (
     <section id="news" className="panel scroll-mt-28 p-5 sm:p-6">
@@ -45,14 +46,17 @@ export function NewsPanel({ market }) {
           </div>
         }
       />
-      <div className="mt-5 grid gap-x-8 sm:grid-cols-2">
+      <div className="mt-5 grid gap-x-8">
         {items.map((n) => {
           const tag = SENTIMENT[n.sentiment] || SENTIMENT.neutral
           return (
             <article
               key={n.id}
-              className="group border-b border-white/[0.055] py-4 first:border-t first:border-white/[0.055] sm:[&:nth-child(2)]:border-t sm:[&:nth-child(2)]:border-white/[0.055]"
+              className="group border-b border-white/[0.055] py-4 first:border-t first:border-white/[0.055] "
             >
+              <div className="flex gap-3.5">
+              <NewsThumb item={n} />
+              <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 text-[10.5px] text-slate-500">
                 <span className="font-semibold uppercase tracking-[0.14em] text-slate-400">{n.source}</span>
                 <span className="h-0.5 w-0.5 rounded-full bg-slate-700" />
@@ -72,11 +76,13 @@ export function NewsPanel({ market }) {
                 )}
               </h3>
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                {n.tags.map((t) => (
+                {(n.tags || []).map((t) => (
                   <span key={t} className="mono rounded-md border border-white/[0.07] bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-slate-400">
                     {t}
                   </span>
                 ))}
+              </div>
+              </div>
               </div>
             </article>
           )

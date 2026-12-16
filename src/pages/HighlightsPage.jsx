@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { PageHead, LiveChip, useNow } from '../components/PageHead'
-import { CATEGORY, SentimentBadge, ago } from '../components/NewsWire'
+import { CATEGORY, SentimentBadge, NewsThumb, ago } from '../components/NewsWire'
 import { fmtPhtDateTime } from '../lib/format'
 
 export function HighlightsPage({ market, status, stream }) {
@@ -67,7 +67,8 @@ export function HighlightsPage({ market, status, stream }) {
               items.map((n, i) => {
                 const cat = CATEGORY[n.category]
                 return (
-                  <article key={n.id} className="panel p-5 transition hover:border-white/[0.14] sm:p-6">
+                  <article key={n.id} className="group panel p-5 transition hover:border-white/[0.14] sm:p-6">
+                    <NewsThumb item={n} className="mb-4 h-44 w-full sm:h-52" />
                     <div className="flex flex-wrap items-center gap-2 text-[10.5px] text-slate-500">
                       <span className="mono text-[13px] font-semibold text-slate-500">#{i + 1}</span>
                       {cat && (

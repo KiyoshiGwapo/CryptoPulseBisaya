@@ -9,13 +9,16 @@ import { NewsPanel } from '../components/NewsPanel'
 import { Countdown } from '../components/Countdown'
 import { LiveChip } from '../components/PageHead'
 import { Link } from '../components/Link'
+import { TopStories } from '../components/TopStories'
+import { SectorSentiment, MostMentioned } from '../components/SectorSentiment'
+import { HighImpactWeek } from '../components/HighImpactWeek'
 import { ROUTES } from '../lib/router'
 import { fmtPhtDateTime } from '../lib/format'
 
 function KeyEvents({ market }) {
   const live = market.calendarSource === 'live'
   const now = Date.now()
-  const events = (market.calendar || []).filter((e) => e.date > now && e.impact === 'High').slice(0, 2)
+  const events = (market.calendar || []).filter((e) => e.date > now && e.impact === 'High').slice(0, 3)
   const halving = market.halving
 
   return (
@@ -180,7 +183,18 @@ export function OverviewPage({ market, status, stream, refreshing, refresh, watc
         </div>
 
         <MacroPanel market={market} />
-        <NewsPanel market={market} />
+        <TopStories market={market} />
+
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <NewsPanel market={market} />
+          </div>
+          <div className="space-y-4 lg:col-span-5">
+            <SectorSentiment market={market} />
+            <MostMentioned market={market} />
+            <HighImpactWeek market={market} />
+          </div>
+        </div>
         <ExploreGrid />
       </div>
     </>

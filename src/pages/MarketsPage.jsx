@@ -8,7 +8,7 @@ import { MarketTable } from '../components/MarketTable'
 import { Movers } from '../components/Movers'
 import { CrowdPanel } from '../components/CrowdPanel'
 import { MacroPanel } from '../components/MacroPanel'
-import { NewsPanel } from '../components/NewsPanel'
+import { WatchlistNews } from '../components/WatchlistNews'
 
 export function MarketsPage({ market, status, stream, refreshing, refresh, watchlist, onToggle, onSelect }) {
   return (
@@ -42,7 +42,7 @@ export function MarketsPage({ market, status, stream, refreshing, refresh, watch
 
         {/* Row F — macro + news */}
         <MacroPanel market={market} />
-        <NewsPanel market={market} />
+        <WatchlistNews market={market} watchlist={watchlist} />
       </div>
     </>
   )

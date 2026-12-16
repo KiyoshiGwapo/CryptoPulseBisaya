@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { useNow } from './PageHead'
 
@@ -11,6 +12,36 @@ export const CATEGORY = {
   crypto: { label: 'Crypto', cls: 'border-indigo-400/25 bg-indigo-400/10 text-indigo-300' },
   ai: { label: 'AI & Tech', cls: 'border-glow-2/25 bg-glow-2/10 text-glow-2' },
   security: { label: 'Security', cls: 'border-rose/25 bg-rose/10 text-rose' },
+  markets: { label: 'Markets', cls: 'border-amber-300/25 bg-amber-300/10 text-amber-200' },
+  macro: { label: 'Macro', cls: 'border-sky-400/25 bg-sky-400/10 text-sky-300' },
+  banking: { label: 'Banking', cls: 'border-violet-400/25 bg-violet-400/10 text-violet-300' },
+  world: { label: 'World', cls: 'border-slate-400/25 bg-slate-400/10 text-slate-300' },
+}
+
+/** Story picture with a graceful fallback tile when the image is missing or blocked. */
+export function NewsThumb({ item, className = 'h-[88px] w-[132px]' }) {
+  const [failed, setFailed] = useState(false)
+  const box = `relative shrink-0 overflow-hidden rounded-lg border border-white/[0.07] bg-white/[0.03] ${className}`
+  if (!item.image || failed) {
+    return (
+      <div className={`${box} flex items-center justify-center bg-gradient-to-br from-glow/10 to-indigo-400/10`} aria-hidden="true">
+        <span className="font-display text-xl font-semibold text-slate-500">{(item.source || '?').slice(0, 1)}</span>
+      </div>
+    )
+  }
+  return (
+    <div className={box}>
+      <img
+        src={item.image}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+      />
+    </div>
+  )
 }
 
 export function ago(ms) {
@@ -51,6 +82,9 @@ export function NewsWire({ items, columns = 2, showCategory = false, empty = 'No
             key={n.id}
             className={`group border-b border-white/[0.055] py-4 ${columns === 2 ? 'sm:[&:nth-child(2)]:border-t sm:[&:nth-child(2)]:border-white/[0.055]' : ''} ${i === 0 ? 'border-t border-white/[0.055]' : ''} ${columns === 2 && i === 1 ? 'sm:border-t sm:border-white/[0.055]' : ''}`}
           >
+            <div className="flex gap-3.5">
+            <NewsThumb item={n} />
+            <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 text-[10.5px] text-slate-500">
               <span className="font-semibold uppercase tracking-[0.14em] text-slate-400">{n.source}</span>
               <span className="h-0.5 w-0.5 rounded-full bg-slate-700" />
@@ -81,6 +115,8 @@ export function NewsWire({ items, columns = 2, showCategory = false, empty = 'No
                 ))}
               </div>
             )}
+            </div>
+            </div>
           </article>
         )
       })}

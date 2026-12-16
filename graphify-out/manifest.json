@@ -1,0 +1,398 @@
+{
+  "package.json": {
+    "mtime": 1797406898.0003808,
+    "seen": 1797407099.160426,
+    "ast_hash": "bae8cef9561a821eb5af2d6a825a7eb6",
+    "semantic_hash": ""
+  },
+  "site.json": {
+    "mtime": 1797406898.0103843,
+    "seen": 1797407099.160426,
+    "ast_hash": "34035c70764f1d5fb6b7de0ae407d30c",
+    "semantic_hash": ""
+  },
+  "sites.json": {
+    "mtime": 1797406898.0103843,
+    "seen": 1797407099.160426,
+    "ast_hash": "a614b84f8062bbd4a0e9607c7b3ed803",
+    "semantic_hash": ""
+  },
+  "src/App.jsx": {
+    "mtime": 1797407582.5745156,
+    "seen": 1797407660.6020837,
+    "ast_hash": "3eea8cac0a50e13710d4dfef7ee764fa",
+    "semantic_hash": ""
+  },
+  "src/components/CoinDrawer.jsx": {
+    "mtime": 1797406898.0103843,
+    "seen": 1797407099.160426,
+    "ast_hash": "8c6aaadb289e584ff5db4a66b2c7ae8a",
+    "semantic_hash": ""
+  },
+  "src/components/Countdown.jsx": {
+    "mtime": 1797406898.0103843,
+    "seen": 1797407099.160426,
+    "ast_hash": "f7f499722f72739ac7382c5c644f0da0",
+    "semantic_hash": ""
+  },
+  "src/components/CrowdPanel.jsx": {
+    "mtime": 1797406898.0103843,
+    "seen": 1797407099.160426,
+    "ast_hash": "759c273033a172ecf350262a3e440093",
+    "semantic_hash": ""
+  },
+  "src/components/Footer.jsx": {
+    "mtime": 1797406898.0103843,
+    "seen": 1797407099.160426,
+    "ast_hash": "9e9162fe609461434f08e03a44eacb1c",
+    "semantic_hash": ""
+  },
+  "src/components/HacksTable.jsx": {
+    "mtime": 1797406898.0164032,
+    "seen": 1797407099.160426,
+    "ast_hash": "f63e0278c9f4b6e811846665119849b3",
+    "semantic_hash": ""
+  },
+  "src/components/Header.jsx": {
+    "mtime": 1797407589.370606,
+    "seen": 1797407660.6020837,
+    "ast_hash": "1a433e4e6ce63186c70521946c57cb73",
+    "semantic_hash": ""
+  },
+  "src/components/Heatmap.jsx": {
+    "mtime": 1797406898.0164032,
+    "seen": 1797407099.160426,
+    "ast_hash": "c8f040162710fefd8372c24c577ac488",
+    "semantic_hash": ""
+  },
+  "src/components/Hero.jsx": {
+    "mtime": 1797406898.0164032,
+    "seen": 1797407099.160426,
+    "ast_hash": "7497866ebda6f0ce8a8143244f94aa22",
+    "semantic_hash": ""
+  },
+  "src/components/Link.jsx": {
+    "mtime": 1797406898.0164032,
+    "seen": 1797407099.160426,
+    "ast_hash": "eadc16223ee2e23e4ed0f2d6edf6183d",
+    "semantic_hash": ""
+  },
+  "src/components/MacroPanel.jsx": {
+    "mtime": 1797406898.0180137,
+    "seen": 1797407099.160426,
+    "ast_hash": "472f910cc50c9924f4321185eff750ca",
+    "semantic_hash": ""
+  },
+  "src/components/MarketTable.jsx": {
+    "mtime": 1797406898.0180137,
+    "seen": 1797407099.160426,
+    "ast_hash": "00fea1129dd5dd03d14e14ca327295a6",
+    "semantic_hash": ""
+  },
+  "src/components/MoodPanel.jsx": {
+    "mtime": 1797406898.0180137,
+    "seen": 1797407099.160426,
+    "ast_hash": "e31f938ba9db2b12713c8a745c198e38",
+    "semantic_hash": ""
+  },
+  "src/components/Movers.jsx": {
+    "mtime": 1797406898.0180137,
+    "seen": 1797407099.160426,
+    "ast_hash": "b736f90b7af11a432c39971055ba2798",
+    "semantic_hash": ""
+  },
+  "src/components/NewsPanel.jsx": {
+    "mtime": 1797407582.5745156,
+    "seen": 1797407660.6020837,
+    "ast_hash": "782ad36669bfb58a4a9a290822ddd8d6",
+    "semantic_hash": ""
+  },
+  "src/components/NewsWire.jsx": {
+    "mtime": 1797407567.6761084,
+    "seen": 1797407660.6020837,
+    "ast_hash": "961fdb1c223543f01cbb657ac22049f5",
+    "semantic_hash": ""
+  },
+  "src/components/PageHead.jsx": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "fa0a620f1441d0b10d24d82a1e16fc41",
+    "semantic_hash": ""
+  },
+  "src/components/Sentiment.jsx": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "5fa7f12ab457433eacbbb3986b1a0730",
+    "semantic_hash": ""
+  },
+  "src/components/StatTiles.jsx": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "6a2a2b3b28774dba7bc73c56e4cd651e",
+    "semantic_hash": ""
+  },
+  "src/components/Tile.jsx": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "da680283f809b97ceae55384770f9f8b",
+    "semantic_hash": ""
+  },
+  "src/components/Watchlist.jsx": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "1f5013524caff718990bb0c83065f9b1",
+    "semantic_hash": ""
+  },
+  "src/components/ui.jsx": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "382925759fbdff7c2ed21b639af6b8b0",
+    "semantic_hash": ""
+  },
+  "src/hooks/useMarketData.js": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "ec0f4fba725dcaf2b4cfcc75d242d13f",
+    "semantic_hash": ""
+  },
+  "src/lib/api.js": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "6137dc08cd6b7596d7d56a5d31368b5a",
+    "semantic_hash": ""
+  },
+  "src/lib/colors.js": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "10fbcc3ae7ef41e053c2154d79cc72f0",
+    "semantic_hash": ""
+  },
+  "src/lib/fallback.js": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "19c77e931eede21d9a8e808b3e3542b4",
+    "semantic_hash": ""
+  },
+  "src/lib/format.js": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "a2bc9005b5bf95fd601e4028aaf79a3e",
+    "semantic_hash": ""
+  },
+  "src/lib/logos.js": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "18d3d7b9ea5d2ae4dfe7ac63d8b554a1",
+    "semantic_hash": ""
+  },
+  "src/lib/market.js": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "c69408e4be46d243a86da748e1f01b01",
+    "semantic_hash": ""
+  },
+  "src/lib/realtime.js": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "299df5c7704a698c905b5971d42bc0a3",
+    "semantic_hash": ""
+  },
+  "src/lib/router.js": {
+    "mtime": 1797407539.9419775,
+    "seen": 1797407660.6020837,
+    "ast_hash": "6751c4f81de63dbd773cd1b499691fc0",
+    "semantic_hash": ""
+  },
+  "src/main.jsx": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "51fd21c378330142b61bf8d1ef3795ef",
+    "semantic_hash": ""
+  },
+  "src/pages/AiTechPage.jsx": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "0798e1aae9c899eaf9228cb751afbd1e",
+    "semantic_hash": ""
+  },
+  "src/pages/CalendarPage.jsx": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "390e1e9ba394774e51ebc7c860c13f32",
+    "semantic_hash": ""
+  },
+  "src/pages/CryptoPage.jsx": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "25038035912e81b1b127cee2362b0921",
+    "semantic_hash": ""
+  },
+  "src/pages/HighlightsPage.jsx": {
+    "mtime": 1797407020.6002612,
+    "seen": 1797407099.160426,
+    "ast_hash": "5fde854b4585d034eb9e000c3389451d",
+    "semantic_hash": ""
+  },
+  "src/pages/MarketsPage.jsx": {
+    "mtime": 1797407284.895926,
+    "seen": 1797407297.5013223,
+    "ast_hash": "900ef235a3eeedd8e0877a02bdd73b03",
+    "semantic_hash": ""
+  },
+  "src/pages/NewsPage.jsx": {
+    "mtime": 1797407582.580403,
+    "seen": 1797407660.6020837,
+    "ast_hash": "0f9c7a3f2aef294ebc6fc424b3a8bb2e",
+    "semantic_hash": ""
+  },
+  "src/pages/OverviewPage.jsx": {
+    "mtime": 1797407567.7505088,
+    "seen": 1797407660.6020837,
+    "ast_hash": "866ca82b1b54b367da5d4da34607b987",
+    "semantic_hash": ""
+  },
+  "src/pages/SecurityPage.jsx": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "8a96b475b71c109efc8c1a958b178999",
+    "semantic_hash": ""
+  },
+  "vite.config.js": {
+    "mtime": 1797406898.0205317,
+    "seen": 1797407099.160426,
+    "ast_hash": "199096bf8a68c18b0ab978cf39a5b2d3",
+    "semantic_hash": ""
+  },
+  "worker/index.js": {
+    "mtime": 1797407513.6881635,
+    "seen": 1797407660.6020837,
+    "ast_hash": "f25ba32dad63bc1e3552ce933fbe5232",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797406898.0003808,
+    "seen": 1797407099.160426,
+    "ast_hash": "0f90962397827c9859ebea1570a42542",
+    "semantic_hash": ""
+  },
+  "index.html": {
+    "mtime": 1797407539.9502895,
+    "seen": 1797407660.6020837,
+    "ast_hash": "ea02e0b0defe19daff0b44b26a5736d6",
+    "semantic_hash": ""
+  },
+  "public/favicon.svg": {
+    "mtime": 1797406898.0003808,
+    "seen": 1797407099.160426,
+    "ast_hash": "e2ce659d8ca318d65a1101f3e05f68b4",
+    "semantic_hash": ""
+  },
+  "screenshots/desktop-full.png": {
+    "mtime": 1797406898.0103843,
+    "seen": 1797407099.160426,
+    "ast_hash": "7f011ae6116845b7d7b6c0b185c2b364",
+    "semantic_hash": ""
+  },
+  "screenshots/desktop-top.png": {
+    "mtime": 1797406898.0103843,
+    "seen": 1797407099.160426,
+    "ast_hash": "fb992fa7731f62a11ef8c3e4183125f5",
+    "semantic_hash": ""
+  },
+  "src/components/HighImpactWeek.jsx": {
+    "mtime": 1797407284.8004682,
+    "seen": 1797407297.5013223,
+    "ast_hash": "329f526dfc631044d2b70d3983983b62",
+    "semantic_hash": ""
+  },
+  "src/components/SectorSentiment.jsx": {
+    "mtime": 1797407567.698605,
+    "seen": 1797407660.6020837,
+    "ast_hash": "509fff86024ee1152b0916bdd324e4d6",
+    "semantic_hash": ""
+  },
+  "src/components/WatchlistNews.jsx": {
+    "mtime": 1797407284.8216047,
+    "seen": 1797407297.5013223,
+    "ast_hash": "399b7e21f52f9266e76354ff8a35f0bb",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1797407141.9702737,
+    "seen": 1797407297.5013223,
+    "ast_hash": "20f123288ce5fd015a37d676c0cafbcc",
+    "semantic_hash": ""
+  },
+  "docs/ARCHITECTURE.md": {
+    "mtime": 1797407657.45071,
+    "seen": 1797407660.6020837,
+    "ast_hash": "b70c2d58d4b6a3beee8475e3c27a4312",
+    "semantic_hash": ""
+  },
+  "docs/DATABASE_SETUP.md": {
+    "mtime": 1797407141.9557555,
+    "seen": 1797407297.5013223,
+    "ast_hash": "25a3c4160854324dde46082c498254d3",
+    "semantic_hash": ""
+  },
+  "docs/DESIGN.md": {
+    "mtime": 1797407657.45071,
+    "seen": 1797407660.6020837,
+    "ast_hash": "99b48096892a2d13ec83e82c73a63aee",
+    "semantic_hash": ""
+  },
+  "docs/DEVELOPMENT_GUIDE.md": {
+    "mtime": 1797407141.9352148,
+    "seen": 1797407297.5013223,
+    "ast_hash": "3aa5f56116b18f4185bc8cba752cbc86",
+    "semantic_hash": ""
+  },
+  "docs/MEMORY.md": {
+    "mtime": 1797407657.443232,
+    "seen": 1797407660.6020837,
+    "ast_hash": "164b0c63dd442eb372334fc2824d134a",
+    "semantic_hash": ""
+  },
+  "docs/PRD.md": {
+    "mtime": 1797407657.45071,
+    "seen": 1797407660.6020837,
+    "ast_hash": "74033a8a260ef6990b2ff1717d3fc2de",
+    "semantic_hash": ""
+  },
+  "docs/PROJECT_STRUCTURE.md": {
+    "mtime": 1797407294.8694277,
+    "seen": 1797407297.5013223,
+    "ast_hash": "2daee01708bcced80264720a30b6682e",
+    "semantic_hash": ""
+  },
+  "docs/RULES.md": {
+    "mtime": 1797407141.8402138,
+    "seen": 1797407297.5013223,
+    "ast_hash": "ae6410aab2d85a73ff68d0042ff03260",
+    "semantic_hash": ""
+  },
+  "docs/SECURITY.md": {
+    "mtime": 1797407141.9203758,
+    "seen": 1797407297.5013223,
+    "ast_hash": "beab5874e46be3da84daad684e845710",
+    "semantic_hash": ""
+  },
+  "docs/TASKS.md": {
+    "mtime": 1797407657.45071,
+    "seen": 1797407660.6020837,
+    "ast_hash": "15066f0ed5c07e5077d2c9b741b268a1",
+    "semantic_hash": ""
+  },
+  "src/components/TopStories.jsx": {
+    "mtime": 1797407567.7192621,
+    "seen": 1797407660.6020837,
+    "ast_hash": "012b807d190637644184ceed79d5c16a",
+    "semantic_hash": ""
+  },
+  "package-lock.json": {
+    "mtime": 1797407059.4013228,
+    "seen": 1797407099.160426,
+    "ast_hash": "38fd4e051d6a41eb8182eb50af24c1c4",
+    "semantic_hash": ""
+  }
+}
