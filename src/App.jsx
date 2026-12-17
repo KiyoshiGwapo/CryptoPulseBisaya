@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMarketData } from './hooks/useMarketData'
-import { useRoute } from './lib/router'
-import { ROUTES } from './lib/router'
+import { useRoute, navigate, ROUTES } from './lib/router'
+import { isAuthed } from './lib/auth'
 import { Header } from './components/Header'
 import { CoinDrawer } from './components/CoinDrawer'
 import { Footer } from './components/Footer'
@@ -13,6 +13,8 @@ import { AiTechPage } from './pages/AiTechPage'
 import { SecurityPage } from './pages/SecurityPage'
 import { NewsPage } from './pages/NewsPage'
 import { CalendarPage } from './pages/CalendarPage'
+import { LoginPage } from './pages/LoginPage'
+import { TradingSystemPage } from './pages/TradingSystemPage'
 
 const STORAGE_KEY = 'cpb:watchlist:v1'
 const DEFAULT_WATCHLIST = ['BTC', 'ETH', 'SOL', 'ZEC', 'ADA', 'NEAR', 'SUI', 'ARB']
@@ -30,9 +32,16 @@ function readWatchlist() {
   return DEFAULT_WATCHLIST
 }
 
-export default function App() {
+function RedirectToLogin() {
+  useEffect(() => {
+    navigate('/login')
+  }, [])
+  return null
+}
+
+/** Regular CryptoPulse pages: header, footer, live market data. */
+function Shell({ route }) {
   const { market, status, stream, refreshing, refresh } = useMarketData()
-  const route = useRoute()
   const [watchlist, setWatchlist] = useState(readWatchlist)
   const [selected, setSelected] = useState(null)
 
@@ -43,15 +52,6 @@ export default function App() {
       /* ignore quota / privacy-mode errors */
     }
   }, [watchlist])
-
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [route])
-
-  useEffect(() => {
-    const r = ROUTES.find((x) => x.path === route)
-    document.title = `${r?.label || 'Overview'} · CryptoPulse Bisaya`
-  }, [route])
 
   const toggleWatch = useCallback((symbol) => {
     setWatchlist((prev) => (prev.includes(symbol) ? prev.filter((s) => s !== symbol) : [...prev, symbol]))
@@ -121,4 +121,27 @@ export default function App() {
       )}
     </div>
   )
+}
+
+export default function App() {
+  const route = useRoute()
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [route])
+
+  useEffect(() => {
+    const titles = { '/login': 'Log in', '/trading': 'Trading System' }
+    const r = ROUTES.find((x) => x.path === route)
+    document.title = `${titles[route] || r?.label || 'Overview'} · CryptoPulse Bisaya`
+  }, [route])
+
+  // The login and trading pages have their own fixed dark look; drop the light theme there.
+  useEffect(() => {
+    if (route === '/login' || route === '/trading') document.documentElement.removeAttribute('data-theme')
+  }, [route])
+
+  if (route === '/login') return <LoginPage />
+  if (route === '/trading') return isAuthed() ? <TradingSystemPage /> : <RedirectToLogin />
+  return <Shell route={route} />
 }

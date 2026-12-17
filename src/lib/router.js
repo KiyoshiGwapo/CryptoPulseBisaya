@@ -9,9 +9,11 @@ export const ROUTES = [
   { path: '/security', label: 'Hacks & Security' },
   { path: '/news', label: 'News' },
   { path: '/calendar', label: 'Calendar' },
+  { path: '/trading', label: 'Trading System' },
 ]
 
-const KNOWN = new Set(ROUTES.map((r) => r.path))
+// '/login' is a full-screen page without the app header, so it is not in ROUTES.
+const KNOWN = new Set([...ROUTES.map((r) => r.path), '/login'])
 
 function normalize(pathname) {
   const p = String(pathname || '/').replace(/\/+$/, '') || '/'
