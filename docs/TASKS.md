@@ -29,3 +29,4 @@
 - [x] Trading System step 3 canvas charts done (2026-12-16).
 - [x] Trading System step 4 torus swarm + signal overlay done (2026-12-16).
 - [x] Trading System step 5 polish, responsive scaling and code cleanup done (2026-12-16).
+- [x] BTC 1H trade setup panel (EMA/RSI/MACD/ATR on Coinbase 1 h candles) at the bottom of the FUTURES view (2026-12-17).
