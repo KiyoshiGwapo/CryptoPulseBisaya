@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Panel } from './Panel'
 import { Flash } from './Flash'
 import { Btc1hSetup } from './Btc1hSetup'
+import { PositionPanel } from './PositionPanel'
 import { Kv, LineChart } from './QuantLab'
 import { useFutures } from '../../hooks/useFutures'
 import { FUTURES_EXCHANGES, FUTURES_COINS } from '../../lib/futuresStream'
@@ -271,6 +272,7 @@ export function FuturesView({ spot }) {
           <BasisChart s={snap} />
           <FlowCard s={snap} />
           <TapeCard s={snap} />
+          <PositionPanel s={snap} />
         </>
       )}
       <Btc1hSetup />

@@ -1885,3 +1885,91 @@
 @media (prefers-reduced-motion: reduce) {
   .ts-fut-flowbar .is-buy { transition: none; }
 }
+
+/* ---------- paper-trading positions ---------- */
+.ts-pos { gap: 8px; }
+.ts-pos-wallet { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; }
+.ts-pos-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--ts-line);
+  border-radius: 2px;
+  background: rgba(8, 12, 20, 0.6);
+}
+.ts-pos-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.ts-pos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+.ts-pos-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ts-pos-field span { color: var(--ts-mute); font-size: 8px; letter-spacing: 0.12em; }
+.ts-pos-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  background: #070b12;
+  border: 1px solid var(--ts-line);
+  border-radius: 2px;
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+}
+.ts-pos-field input:focus { outline: none; border-color: #4aa3ff; }
+.ts-pos-quick { display: flex; gap: 4px; flex-wrap: wrap; }
+.ts-view-tab.ts-pos-long.is-active { color: var(--ts-green); border-color: var(--ts-green); }
+.ts-view-tab.ts-pos-short.is-active { color: var(--ts-red); border-color: var(--ts-red); }
+.ts-pos-preview { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ts-pos-open {
+  padding: 9px;
+  border-radius: 2px;
+  border: 1px solid;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  color: #05080d;
+}
+.ts-pos-open.is-long { background: var(--ts-green); border-color: var(--ts-green); box-shadow: 0 0 14px rgba(52, 232, 158, 0.35); }
+.ts-pos-open.is-short { background: var(--ts-red); border-color: var(--ts-red); box-shadow: 0 0 14px rgba(255, 59, 92, 0.35); }
+.ts-pos-open:hover { filter: brightness(1.1); }
+.ts-pos-err { color: var(--ts-red); font-size: 9px; letter-spacing: 0.1em; }
+.ts-pos-reset,
+.ts-pos-x {
+  padding: 3px 8px;
+  background: transparent;
+  border: 1px solid var(--ts-line);
+  border-radius: 2px;
+  color: var(--ts-dim);
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.ts-pos-reset:hover,
+.ts-pos-x:hover { color: #fff; border-color: #4aa3ff; }
+.ts-pos-table { display: flex; flex-direction: column; gap: 2px; overflow-x: auto; }
+.ts-pos-head,
+.ts-pos-line {
+  display: grid;
+  grid-template-columns: 1.1fr 0.6fr 0.9fr 1fr 1fr 1fr 0.8fr 1.8fr 1.4fr 0.7fr;
+  gap: 6px;
+  align-items: center;
+  min-width: 760px;
+  font-size: 10px;
+}
+.ts-pos-head { color: var(--ts-mute); font-size: 8px; letter-spacing: 0.1em; }
+.ts-pos-line,
+.ts-pos-order { padding: 3px 0; border-top: 1px solid var(--ts-line); }
+.ts-pos-order {
+  display: grid;
+  grid-template-columns: 1.3fr 0.6fr 1.6fr 1.2fr 1.2fr 0.8fr;
+  gap: 6px;
+  align-items: center;
+  min-width: 560px;
+  font-size: 10px;
+}
+.ts-pos-empty { color: var(--ts-mute); font-size: 9px; letter-spacing: 0.1em; padding: 4px 0; }
+@media (max-width: 960px) {
+  .ts-pos-wallet, .ts-pos-preview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
