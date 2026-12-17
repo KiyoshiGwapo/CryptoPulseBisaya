@@ -461,6 +461,8 @@ export function createLiveDesk() {
 
     const desk = {
       clock: fmtUtc(now),
+      // Coinbase spot mids (USD) per coin, for the futures basis
+      spot: Object.fromEntries(Object.entries(perCoin).map(([s, pc]) => [s, pc.mid])),
       header: {
         btc: mid,
         change24,

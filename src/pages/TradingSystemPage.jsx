@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LogOut } from 'lucide-react'
 import { QuantLab, FeedPill } from '../components/trading/QuantLab'
+import { FuturesView } from '../components/trading/FuturesView'
 import { Panel } from '../components/trading/Panel'
 import { Flash, useFlash } from '../components/trading/Flash'
 import { useLiveMarket } from '../hooks/useLiveMarket'
@@ -145,6 +146,7 @@ function MiniBox({ title, extra, children }) {
 
 const VIEWS = [
   { id: 'desk', label: 'DESK' },
+  { id: 'futures', label: 'FUTURES · MEXC / BITUNIX' },
   { id: 'lab', label: 'QUANT LAB · 10 MODELS' },
 ]
 
@@ -631,6 +633,7 @@ export function TradingSystemPage() {
 
   let body
   if (view === 'lab') body = <QuantLab snap={lab} feed={feed} />
+  else if (view === 'futures') body = <FuturesView spot={desk?.spot} />
   else if (!desk) body = <Waiting feed={feed} />
   else
     body = (

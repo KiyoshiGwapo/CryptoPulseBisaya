@@ -45,7 +45,7 @@ function pathOf(data, y) {
 }
 
 /** lines: [{ data, color, width?, dash?, glow? }]; refs: horizontal guides; band: { lo, hi, color }. */
-function LineChart({ lines, refs = [], band }) {
+export function LineChart({ lines, refs = [], band }) {
   const all = []
   for (const l of lines) all.push(...l.data)
   if (all.length < 2) return null
@@ -110,7 +110,7 @@ function Bars({ data, color = (v) => (v >= 0 ? '#34e89e' : '#ff3b5c'), zeroBased
 
 /* ---------- card ---------- */
 
-function Kv({ label, value, display, tone = 'white' }) {
+export function Kv({ label, value, display, tone = 'white' }) {
   return (
     <div className="ts-lab-kv">
       <div className="ts-kv-label">{label}</div>

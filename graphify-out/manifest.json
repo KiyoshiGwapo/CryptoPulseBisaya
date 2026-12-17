@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "src/App.jsx": {
-    "mtime": 1797407582.5745156,
-    "seen": 1797407660.6020837,
-    "ast_hash": "3eea8cac0a50e13710d4dfef7ee764fa",
+    "mtime": 1797471488.5783763,
+    "seen": 1797476337.542644,
+    "ast_hash": "3f028a7031ed0439b9613aa2b9608ccd",
     "semantic_hash": ""
   },
   "src/components/CoinDrawer.jsx": {
@@ -198,9 +198,9 @@
     "semantic_hash": ""
   },
   "src/lib/router.js": {
-    "mtime": 1797407539.9419775,
-    "seen": 1797407660.6020837,
-    "ast_hash": "6751c4f81de63dbd773cd1b499691fc0",
+    "mtime": 1797471488.5818858,
+    "seen": 1797476337.542644,
+    "ast_hash": "aee68f0269d901d63304ef0951814e38",
     "semantic_hash": ""
   },
   "src/main.jsx": {
@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "worker/index.js": {
-    "mtime": 1797407513.6881635,
-    "seen": 1797407660.6020837,
-    "ast_hash": "f25ba32dad63bc1e3552ce933fbe5232",
+    "mtime": 1797475821.4555671,
+    "seen": 1797476337.542644,
+    "ast_hash": "1f521e54f8a5084fae5588c2f05fb8df",
     "semantic_hash": ""
   },
   "README.md": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "docs/ARCHITECTURE.md": {
-    "mtime": 1797407657.45071,
-    "seen": 1797407660.6020837,
-    "ast_hash": "b70c2d58d4b6a3beee8475e3c27a4312",
+    "mtime": 1797476318.976571,
+    "seen": 1797476337.542644,
+    "ast_hash": "d59f23592aec260289eb330b7e9c23f5",
     "semantic_hash": ""
   },
   "docs/DATABASE_SETUP.md": {
@@ -342,15 +342,15 @@
     "semantic_hash": ""
   },
   "docs/DEVELOPMENT_GUIDE.md": {
-    "mtime": 1797407141.9352148,
-    "seen": 1797407297.5013223,
-    "ast_hash": "3aa5f56116b18f4185bc8cba752cbc86",
+    "mtime": 1797408146.694526,
+    "seen": 1797476337.542644,
+    "ast_hash": "4089028c165a1a9424ae4e2e9380be55",
     "semantic_hash": ""
   },
   "docs/MEMORY.md": {
-    "mtime": 1797407657.443232,
-    "seen": 1797407660.6020837,
-    "ast_hash": "164b0c63dd442eb372334fc2824d134a",
+    "mtime": 1797476325.233361,
+    "seen": 1797476337.542644,
+    "ast_hash": "519b0ceaf9e8f800407f51060b4785b6",
     "semantic_hash": ""
   },
   "docs/PRD.md": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "docs/PROJECT_STRUCTURE.md": {
-    "mtime": 1797407294.8694277,
-    "seen": 1797407297.5013223,
-    "ast_hash": "2daee01708bcced80264720a30b6682e",
+    "mtime": 1797408146.6956966,
+    "seen": 1797476337.542644,
+    "ast_hash": "a115d073bbc44b25119067332844c53c",
     "semantic_hash": ""
   },
   "docs/RULES.md": {
@@ -378,15 +378,141 @@
     "semantic_hash": ""
   },
   "docs/TASKS.md": {
-    "mtime": 1797407657.45071,
-    "seen": 1797407660.6020837,
-    "ast_hash": "15066f0ed5c07e5077d2c9b741b268a1",
+    "mtime": 1797476318.976571,
+    "seen": 1797476337.542644,
+    "ast_hash": "ad93c78e43658df2c7fb47249e1163ec",
     "semantic_hash": ""
   },
   "src/components/TopStories.jsx": {
     "mtime": 1797407567.7192621,
     "seen": 1797407660.6020837,
     "ast_hash": "012b807d190637644184ceed79d5c16a",
+    "semantic_hash": ""
+  },
+  "netlify/functions/api.mjs": {
+    "mtime": 1797408136.197544,
+    "seen": 1797476337.542644,
+    "ast_hash": "879801ce9747ec2059208b5d4db88bbe",
+    "semantic_hash": ""
+  },
+  "src/components/trading/Flash.jsx": {
+    "mtime": 1797471488.5818858,
+    "seen": 1797476337.542644,
+    "ast_hash": "257c04f99d7728b7f1d193a7a5bba9f1",
+    "semantic_hash": ""
+  },
+  "src/components/trading/FuturesView.jsx": {
+    "mtime": 1797476231.5428846,
+    "seen": 1797476337.542644,
+    "ast_hash": "b1ae96d7923e18f664e1311c4d41527d",
+    "semantic_hash": ""
+  },
+  "src/components/trading/Panel.jsx": {
+    "mtime": 1797471488.5818858,
+    "seen": 1797476337.542644,
+    "ast_hash": "c3af98c51004d2efc6cd6839cf2ebf99",
+    "semantic_hash": ""
+  },
+  "src/components/trading/QuantLab.jsx": {
+    "mtime": 1797475926.912222,
+    "seen": 1797476337.542644,
+    "ast_hash": "94e8c339d7462d06651e3346cbfebddb",
+    "semantic_hash": ""
+  },
+  "src/components/trading/TorusSwarm.jsx": {
+    "mtime": 1797475438.484187,
+    "seen": 1797476337.542644,
+    "ast_hash": "741e882a4ffd533659d32a13cf687d92",
+    "semantic_hash": ""
+  },
+  "src/components/trading/charts.jsx": {
+    "mtime": 1797475438.4910953,
+    "seen": 1797476337.542644,
+    "ast_hash": "ae321175c14f88a5bbab287d934d2456",
+    "semantic_hash": ""
+  },
+  "src/hooks/useFutures.js": {
+    "mtime": 1797475874.114415,
+    "seen": 1797476337.542644,
+    "ast_hash": "ce6a66ca7d5f17770f685a3ee15b297b",
+    "semantic_hash": ""
+  },
+  "src/hooks/useLiveMarket.js": {
+    "mtime": 1797475438.4920993,
+    "seen": 1797476337.542644,
+    "ast_hash": "572ba51b1e2800a624954e7fd40c06b1",
+    "semantic_hash": ""
+  },
+  "src/lib/auth.js": {
+    "mtime": 1797471488.5818858,
+    "seen": 1797476337.542644,
+    "ast_hash": "7bf038e16ef9f47d63d16ae905ea3139",
+    "semantic_hash": ""
+  },
+  "src/lib/futuresStream.js": {
+    "mtime": 1797475847.9305365,
+    "seen": 1797476337.542644,
+    "ast_hash": "607f182ce791801e937df0f1db4d78ed",
+    "semantic_hash": ""
+  },
+  "src/lib/liveDesk.js": {
+    "mtime": 1797475874.0252197,
+    "seen": 1797476337.542644,
+    "ast_hash": "91529d3ca203e16d9465a2ec620f8819",
+    "semantic_hash": ""
+  },
+  "src/lib/marketStream.js": {
+    "mtime": 1797475438.4920993,
+    "seen": 1797476337.542644,
+    "ast_hash": "6cb64d84294986cb91c4fa956464319c",
+    "semantic_hash": ""
+  },
+  "src/lib/quantLab.js": {
+    "mtime": 1797475438.4920993,
+    "seen": 1797476337.542644,
+    "ast_hash": "ee3803b1f08310de81830708855c3b24",
+    "semantic_hash": ""
+  },
+  "src/pages/LoginPage.jsx": {
+    "mtime": 1797471488.5818858,
+    "seen": 1797476337.542644,
+    "ast_hash": "1a116877b80d9b3d9fbb0b7d76a3e39b",
+    "semantic_hash": ""
+  },
+  "src/pages/TradingSystemPage.jsx": {
+    "mtime": 1797475944.853174,
+    "seen": 1797476337.542644,
+    "ast_hash": "1d1a401a0825ec8f4b6e38cd0414abb2",
+    "semantic_hash": ""
+  },
+  "assets/PROMPT_Trading_System.md": {
+    "mtime": 1797464503.9832535,
+    "seen": 1797476337.542644,
+    "ast_hash": "bb493a215bed2d56aa93fe0f0bf21ecf",
+    "semantic_hash": ""
+  },
+  "assets/UI_SPEC_for_DeepSeek.md": {
+    "mtime": 1797464415.1479726,
+    "seen": 1797476337.542644,
+    "ast_hash": "f151d14e436844b04131c9112f9f8166",
+    "semantic_hash": ""
+  },
+  "assets/UI_reference_images.pdf": {
+    "mtime": 1797464496.7964368,
+    "seen": 1797476337.542644,
+    "ast_hash": "5991b89202b6fbf94f4be47db23e11f2",
+    "semantic_hash": ""
+  },
+  "assets/ui_overview.jpg": {
+    "mtime": 1797464496.8062584,
+    "seen": 1797476337.542644,
+    "ast_hash": "2a9afecbf83595f9d7deb981550bf6cc",
+    "semantic_hash": ""
+  },
+  "assets/rK-xnO2_1xZZ3UR2.mp4": {
+    "mtime": 1797464022.4725451,
+    "seen": 1797476337.542644,
+    "ast_hash": "1bda04447ee564c18c63d48f310d7fd3",
     "semantic_hash": ""
   },
   "package-lock.json": {

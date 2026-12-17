@@ -698,6 +698,39 @@ async function produceHn() {
   return json({ source: 'live', provider: 'Hacker News', updatedAt: Date.now(), items }, 200, 180)
 }
 
+/* --------------------------- MEXC futures meta --------------------------- */
+
+// Public, read-only MEXC contract REST data the browser cannot fetch itself (no CORS):
+// next funding time + interval, and contract size (to turn contracts into coins).
+const MEXC_CONTRACT = 'https://contract.mexc.com/api/v1/contract'
+const FUTURES_COINS = ['BTC', 'ETH', 'SOL', 'XRP']
+
+async function produceMexcFutures() {
+  const detailRaw = await fetchText(`${MEXC_CONTRACT}/detail`, 9000)
+  const detail = JSON.parse(detailRaw)
+  if (!detail?.success || !Array.isArray(detail.data)) throw new Error('bad MEXC detail payload')
+  const out = {}
+  await Promise.all(
+    FUTURES_COINS.map(async (coin) => {
+      const symbol = `${coin}_USDT`
+      const d = detail.data.find((x) => x.symbol === symbol)
+      const fr = JSON.parse(await fetchText(`${MEXC_CONTRACT}/funding_rate/${symbol}`, 9000))
+      if (!d || !fr?.success || !fr.data) return
+      out[coin] = {
+        symbol,
+        contractSize: Number(d.contractSize),
+        fundingRate: Number(fr.data.fundingRate),
+        collectCycle: Number(fr.data.collectCycle),
+        nextSettleTime: Number(fr.data.nextSettleTime),
+        maxFundingRate: Number(fr.data.maxFundingRate),
+        minFundingRate: Number(fr.data.minFundingRate),
+      }
+    }),
+  )
+  if (!Object.keys(out).length) throw new Error('no MEXC futures data')
+  return json({ exchange: 'MEXC', updatedAt: Date.now(), coins: out })
+}
+
 /* ------------------------------ Routing ------------------------------ */
 
 async function getStore() {
@@ -784,6 +817,7 @@ export async function handleApi(request, ctx, env) {
     if (pathname === '/api/hacks') return await cachedJson('hacks', 600, produceHacks, ctx, 86400)
     if (pathname === '/api/calendar') return await cachedJson('calendar', 300, produceCalendar, ctx, 604800)
     if (pathname === '/api/hn') return await cachedJson('hn', 180, produceHn, ctx, 3600)
+    if (pathname === '/api/futures/mexc') return await cachedJson('futures-mexc', 30, produceMexcFutures, ctx, 600)
     return json({ error: 'not found' }, 404)
   } catch (err) {
     return json({ error: String(err?.message || err) }, 500)

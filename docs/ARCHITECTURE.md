@@ -29,6 +29,7 @@ Production: Freebuff Sites (Cloudflare Workers) serves `dist/` and `/api/*`. Dev
 | `/api/news` | 13 RSS feeds in 8 categories (adds `assets`, `impact`) + article `og:image` for feeds with no picture | 120 s |
 | `/api/highlights` | same feeds, 7-day clusters ranked by outlet count | 120 s |
 | `/api/hacks` | DeFiLlama | 600 s |
+| `/api/futures/mexc` | MEXC contract REST: contract size + next funding time for BTC/ETH/SOL/XRP (browser can't call it: no CORS) | 30 s |
 | `/api/calendar` | Faireconomy, TradingView fallback, mempool.space (halving) | 300 s |
 | `/api/hn` | Hacker News Algolia | 180 s |
 
