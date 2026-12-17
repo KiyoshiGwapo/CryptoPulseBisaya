@@ -16,6 +16,10 @@
 
 - [ ] Deploy to Netlify (user will do it). Config is ready; verified `api.mjs` locally in Node only, not on Netlify. **To do by the user:** deploy, then open `/api/news` on the live URL and check it returns items.
 
+- [ ] Security audit of Login + Trading System (2026-12-17). Checked commit 80d58ca: no fetch/XHR/WebSocket/eval/dynamic import/obfuscation/cookies; only localStorage key `cpb:ts:auth`; no new deps, `npm audit` 0 vulnerabilities, lockfile only npmjs.org; headless Chrome on `/login` and `/trading`: 0 console errors, only requests to localhost + Google Fonts. **To do by the user:** before deploying publicly, remove the "Default login" box in `LoginPage.jsx` and note that `jcals321` / `Jeremiah#4` is readable in the JS bundle (client-side gate only, not real security).
+
+- [ ] /trading on the REAL market, DESK + QUANT LAB (2026-12-17; user: no fake data in this project). `src/hooks/useLiveMarket.js` opens one read-only feed (`src/lib/marketStream.js`: Coinbase ticker for BTC/ETH/SOL/XRP, Kraken ticker+trade fallback) and fetches real 1-min candles (Coinbase REST GET); `src/lib/liveDesk.js` builds every DESK panel and runs BTC through `src/lib/quantLab.js` (10 models). DESK panels renamed to what they now show: BTC-USD (24 h stats + move matrix), Edge Oscillator (microprice, Kalman trend, flow), Exit Simulator (GARCH sigma Monte Carlo, barrier touch odds), Correlation Map, Order Flow Torus (visual; flash rate/colour from real trades), Signal Ladder (momentum z-scores), Quant Metrics (real 1-min candles), Flow River, Event Log (big prints >= $50k, regime held 5 s, Hawkes bursts, spread spikes, session highs/lows), Trade Tape. `useSimulatedFeed.js` and invented chart seeds deleted. Build passes; headless Chrome at 1920x1080, 1440x900, 1366x768, 1280x720, 1024x768, 900x700: no overflow, no console errors, only Coinbase + Google Fonts contacted. **To do by the user:** open `/trading`, check DESK and QUANT LAB on your screen, say what to tune.
+
 ## Done
 - [x] docs/ folder and CLAUDE.md created (2026-12-16), not yet confirmed by the user.
 - [x] Trading System step 1 layout done (2026-12-16).

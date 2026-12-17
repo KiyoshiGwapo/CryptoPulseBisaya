@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { LogOut } from 'lucide-react'
+import { QuantLab, FeedPill } from '../components/trading/QuantLab'
 import { Panel } from '../components/trading/Panel'
 import { Flash, useFlash } from '../components/trading/Flash'
-import { useSimulatedFeed } from '../hooks/useSimulatedFeed'
+import { useLiveMarket } from '../hooks/useLiveMarket'
 import {
   EdgeOscillatorChart,
   MonteCarloFanChart,
@@ -14,31 +16,25 @@ import { navigate } from '../lib/router'
 import { signOut, DEFAULT_USERNAME } from '../lib/auth'
 import '../components/trading/trading.css'
 
+/*
+ * Trading System page. Every number on the DESK and in the QUANT LAB comes from
+ * the live public market feed (src/hooks/useLiveMarket.js): BTC, ETH, SOL and
+ * XRP from Coinbase (Kraken fallback) plus real 1-minute candles. Nothing is
+ * simulated. Nothing is traded: the page is read-only.
+ */
+
 /* ------------------------------------------------------------------ */
-/* Static layout data (not part of the feed)                           */
+/* Static layout data                                                  */
 /* ------------------------------------------------------------------ */
 
-const TORUS_AXIS = [
-  { label: 'TAPE', tone: 'white' },
-  { label: 'FLOW', tone: 'amber' },
-  { label: 'BBCL', tone: 'green' },
-  { label: 'VOL', tone: 'amber' },
-  { label: 'CHG', tone: 'cyan' },
-  { label: 'FAX', tone: 'white' },
-  { label: 'SLB', tone: 'amber' },
-  { label: 'SPDR', tone: 'white' },
-]
-
-const FOOT_RULES = [
-  'ENTRY = FAIR + ASK + 2.5¢',
-  '1/4 KELLY',
-  '≤2% OF BANK',
-  'GUARD VETO',
-  'SPREAD ≥ 3¢',
-  'DEPTH < SIZE',
-  'RISK CAP',
-  'COOLDOWN',
-  'TAKE WHEN THE BOOK CATCHES',
+const FOOT_NOTES = [
+  'DATA · COINBASE PUBLIC FEED (KRAKEN FALLBACK)',
+  'BTC · ETH · SOL · XRP',
+  'READ-ONLY · NO ORDERS ARE SENT',
+  '500 MS TICKS',
+  'HISTORY · REAL 1-MIN CANDLES',
+  'BIG PRINT ≥ $50,000',
+  'NOT FINANCIAL ADVICE',
 ]
 
 /* ------------------------------------------------------------------ */
@@ -46,36 +42,54 @@ const FOOT_RULES = [
 /* ------------------------------------------------------------------ */
 
 const fmtUsd0 = (v) => `$${Math.round(v).toLocaleString('en-US')}`
-const fmtSignedUsd = (v) =>
-  `${v >= 0 ? '+' : '-'}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-const fmtEdge = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}¢`
-const fmtPrice = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const fmtUsd2 = (v) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const fmtSigned = (v, d = 2) => `${v >= 0 ? '+' : ''}${v.toFixed(d)}`
+const fmtPct = (v, d = 2) => (v == null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(d)}%`)
+const fmtPrice = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const fmtSize = (v) => (v >= 1 ? v.toFixed(3) : v >= 0.0001 ? v.toFixed(4) : '<0.0001')
+const fmtBps = (v, d = 2) => `${v.toFixed(d)} BPS`
 
 /* ------------------------------------------------------------------ */
-/* Static SVG placeholder for the entanglement radar (not a canvas)    */
+/* Small SVG charts                                                    */
 /* ------------------------------------------------------------------ */
 
-function StaticEntangleChart() {
+/** Correlation map: coins on a circle, links coloured and weighted by the real 1-min return correlation. */
+function CorrelationChart({ syms, corr }) {
+  const cx = 100
+  const cy = 64
+  const R = 40
+  const pos = {}
+  syms.forEach((s, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(1, syms.length)
+    pos[s] = { x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) }
+  })
   return (
     <svg className="ts-fill" viewBox="0 0 200 140" aria-hidden="true">
-      <circle cx="100" cy="74" r="56" fill="rgba(74,163,255,0.03)" stroke="rgba(74,163,255,0.35)" strokeWidth="1" />
-      <circle cx="100" cy="74" r="38" fill="none" stroke="rgba(74,163,255,0.16)" strokeWidth="1" strokeDasharray="2 4" />
-      <ellipse cx="100" cy="74" rx="56" ry="18" fill="none" stroke="rgba(74,163,255,0.16)" strokeWidth="1" />
-      <ellipse cx="100" cy="74" rx="20" ry="56" fill="none" stroke="rgba(74,163,255,0.16)" strokeWidth="1" />
-      <line x1="66" y1="118" x2="130" y2="30" stroke="#ff3b5c" strokeWidth="1.2" strokeDasharray="3 2" />
-      <line x1="100" y1="74" x2="130" y2="30" stroke="rgba(232,238,247,0.5)" strokeWidth="0.9" />
-      <line x1="100" y1="74" x2="66" y2="118" stroke="rgba(232,238,247,0.35)" strokeWidth="0.9" />
-      <line x1="100" y1="74" x2="60" y2="62" stroke="rgba(232,238,247,0.35)" strokeWidth="0.9" />
-      <line x1="100" y1="74" x2="142" y2="88" stroke="rgba(232,238,247,0.35)" strokeWidth="0.9" />
-      <circle cx="100" cy="74" r="4" fill="#4aa3ff" />
-      <circle cx="100" cy="74" r="8" fill="none" stroke="rgba(74,163,255,0.4)" />
-      <circle cx="130" cy="30" r="3" fill="#ff3b5c" />
-      <circle cx="66" cy="118" r="2.5" fill="#34e89e" />
-      <circle cx="60" cy="62" r="2.5" fill="#f5a524" />
-      <circle cx="142" cy="88" r="2.5" fill="#e8eef7" />
-      <circle cx="44" cy="96" r="2" fill="#4aa3ff" />
-      <circle cx="156" cy="52" r="2" fill="#34e89e" />
-      <text x="118" y="20" fill="#e8eef7" fontSize="7" fontFamily="JetBrains Mono, monospace" letterSpacing="1">ETH #13</text>
+      <circle cx={cx} cy={cy} r={R + 8} fill="rgba(74,163,255,0.03)" stroke="rgba(74,163,255,0.25)" strokeWidth="1" />
+      <circle cx={cx} cy={cy} r={R * 0.55} fill="none" stroke="rgba(74,163,255,0.12)" strokeWidth="1" strokeDasharray="2 4" />
+      {corr.map((c) => {
+        const a = pos[c.a]
+        const b = pos[c.b]
+        if (!a || !b) return null
+        const strong = Math.abs(c.v)
+        const color = c.v >= 0 ? `rgba(52,232,158,${(0.2 + strong * 0.7).toFixed(2)})` : `rgba(255,59,92,${(0.2 + strong * 0.7).toFixed(2)})`
+        return (
+          <g key={`${c.a}-${c.b}`}>
+            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={0.6 + strong * 2.6} />
+            <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 2} fill="#e8eef7" fontSize="6.5" textAnchor="middle" fontFamily="JetBrains Mono, monospace">
+              {c.v.toFixed(2)}
+            </text>
+          </g>
+        )
+      })}
+      {syms.map((s) => (
+        <g key={s}>
+          <circle cx={pos[s].x} cy={pos[s].y} r="9" fill="#0b1424" stroke="#4aa3ff" strokeWidth="1" />
+          <text x={pos[s].x} y={pos[s].y + 2.4} fill="#fff" fontSize="6.5" fontWeight="700" textAnchor="middle" fontFamily="JetBrains Mono, monospace">
+            {s}
+          </text>
+        </g>
+      ))}
     </svg>
   )
 }
@@ -129,26 +143,49 @@ function MiniBox({ title, extra, children }) {
   )
 }
 
-function Header({ feed, onLogout }) {
-  const h = feed.header
-  const stats = [
-    { label: 'BTC · SPOT', value: h.btc, display: fmtUsd0(h.btc), tone: 'is-green' },
-    { label: 'FILLS', value: h.fills, display: h.fills },
-    { label: 'AVG EDGE', value: h.avgEdge, display: `+${h.avgEdge.toFixed(1)}¢`, tone: 'is-green' },
-    { label: 'SWARM P(UP)', value: h.swarmPUp, display: h.swarmPUp.toFixed(3), tone: 'is-amber' },
-    { label: 'WINNER', value: h.winner, display: h.winner },
-    { label: 'KILL-SW', value: h.killSw, display: h.killSw, tone: h.killSw === 'ON' ? 'is-red' : '' },
-  ]
+const VIEWS = [
+  { id: 'desk', label: 'DESK' },
+  { id: 'lab', label: 'QUANT LAB · 10 MODELS' },
+]
+
+function Header({ desk, feed, onLogout, view, onView }) {
+  const h = desk?.header
+  const stats = h
+    ? [
+        { label: 'BTC · SPOT', value: +h.btc.toFixed(2), display: fmtUsd2(h.btc), tone: 'is-green' },
+        { label: '24H', value: h.change24 == null ? 0 : +h.change24.toFixed(2), display: fmtPct(h.change24), tone: h.change24 >= 0 ? 'is-green' : 'is-red' },
+        { label: 'BTC TRADES', value: h.trades, display: h.trades.toLocaleString('en-US') },
+        { label: 'SPREAD', value: +h.spreadUsd.toFixed(2), display: `$${h.spreadUsd.toFixed(2)}`, tone: 'is-cyan' },
+        { label: 'BUY SHARE 1M', value: +h.buyShare.toFixed(3), display: `${(h.buyShare * 100).toFixed(0)}%`, tone: h.buyShare >= 0.5 ? 'is-green' : 'is-red' },
+        { label: 'REGIME', value: h.regime, display: h.regime, tone: h.regimeTone ? `is-${h.regimeTone}` : '' },
+      ]
+    : []
+  const live = feed.state === 'live'
   return (
     <header className="ts-head">
       <span className="ts-logo">Q</span>
       <div className="ts-brand">
         <span className="ts-brand-title">QUANT // TRADING SYSTEM</span>
         <span className="ts-brand-sub">
-          <span className="ts-badge ts-badge--cyan">CRYPTO 5M · 4 BOOKS</span>
-          <span className="ts-badge">LIVE · SIM</span>
-          <span className="ts-mute">PAPER DESK · {DEFAULT_USERNAME}</span>
+          <span className="ts-badge ts-badge--cyan">BTC · ETH · SOL · XRP</span>
+          <span className={`ts-badge ${live ? '' : 'ts-badge--amber'}`}>{live ? `LIVE · ${feed.provider}` : feed.state === 'off' ? 'OFFLINE' : 'CONNECTING'}</span>
+          <span className="ts-mute">READ-ONLY · {DEFAULT_USERNAME}</span>
         </span>
+      </div>
+
+      <div className="ts-view-tabs" role="tablist" aria-label="Trading System view">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            role="tab"
+            aria-selected={view === v.id}
+            className={`ts-view-tab ${view === v.id ? 'is-active' : ''}`}
+            onClick={() => onView(v.id)}
+          >
+            {v.label}
+          </button>
+        ))}
       </div>
 
       <div className="ts-head-stats">
@@ -160,7 +197,7 @@ function Header({ feed, onLogout }) {
         ))}
         <div className="ts-clock">
           <span className="ts-stat-label">UTC CLOCK</span>
-          <span className="ts-clock-time">{feed.clock} UTC</span>
+          <span className="ts-clock-time">{desk ? `${desk.clock} UTC` : '—'}</span>
         </div>
       </div>
 
@@ -172,18 +209,17 @@ function Header({ feed, onLogout }) {
   )
 }
 
-function NewsTicker({ items }) {
+function MarketTicker({ items }) {
   return (
     <div className="ts-ticker">
-      <span className="ts-live-pill">● LIVE FEED</span>
+      <span className="ts-live-pill">● LIVE MARKET</span>
       <div className="ts-ticker-viewport">
         <div className="ts-ticker-track">
           {[0, 1].map((copy) => (
             <div key={copy} className="ts-ticker-copy" aria-hidden={copy === 1}>
               {items.map((t) => (
                 <span key={`${copy}-${t.id}`} className="ts-ticker-item">
-                  <b>{t.who}</b> {t.text} <span className={t.up ? 'ts-green' : 'ts-red'}>{t.gain}</span> ·{' '}
-                  <span className={t.up ? 'ts-green' : 'ts-red'}>{t.pct}</span>
+                  <b>{t.who}</b> {t.text} <span className={t.up ? 'ts-green' : 'ts-red'}>{t.value}</span>
                 </span>
               ))}
             </div>
@@ -199,7 +235,14 @@ function MatrixRow({ row, r, selected }) {
     <>
       <span className="ts-matrix-rowlabel">{row.sym}</span>
       {row.cells.map((v, c) => {
-        const alpha = Math.min(0.42, 0.1 + Math.abs(v) / 80)
+        if (v == null) {
+          return (
+            <span key={c} className="ts-matrix-cell" style={{ background: 'rgba(255,255,255,0.04)' }}>
+              —
+            </span>
+          )
+        }
+        const alpha = Math.min(0.42, 0.1 + Math.abs(v) / 60)
         const bg = v >= 0 ? `rgba(52,232,158,${alpha.toFixed(2)})` : `rgba(255,59,92,${alpha.toFixed(2)})`
         const isSel = selected.some(([sr, sc]) => sr === r && sc === c)
         return (
@@ -212,39 +255,43 @@ function MatrixRow({ row, r, selected }) {
   )
 }
 
-function WalletPanel({ wallet, matrix }) {
+function MarketPanel({ market }) {
+  const m = market
   return (
-    <Panel title="WALLET" subtitle="POLYMARKET" badge="LIVE">
+    <Panel title="BTC-USD" subtitle="SPOT · 24 H" badge="LIVE">
       <div className="ts-row">
-        <span className="ts-kv-label">ALL-TIME PNL</span>
-        <span className="ts-tiny ts-mute">USDC · 1D 1.02</span>
+        <span className="ts-kv-label">LAST MID</span>
+        <span className="ts-tiny ts-mute">SESSION {m.sessionTrades.toLocaleString('en-US')} TRADES</span>
       </div>
-      <Flash value={wallet.pnl} className="ts-wallet-pnl">{fmtSignedUsd(wallet.pnl)}</Flash>
+      <Flash value={+m.price.toFixed(2)} className="ts-wallet-pnl">{fmtUsd2(m.price)}</Flash>
       <div className="ts-wallet-sub">
-        <Flash value={wallet.last3} className="ts-dim">{`+$${Math.round(wallet.last3).toLocaleString('en-US')}`}</Flash> LAST 3 CLOSED · BTC UP OR DOWN
+        <span className={m.change24 >= 0 ? 'ts-green' : 'ts-red'}>
+          {m.changeUsd == null ? '—' : `${m.changeUsd >= 0 ? '+' : '-'}${fmtUsd2(Math.abs(m.changeUsd))}`} ({fmtPct(m.change24)})
+        </span>{' '}
+        VS 24 H AGO
       </div>
       <div className="ts-wallet-stats">
         <div>
-          <div className="ts-wallet-stat-label">BANKROLL</div>
-          <Flash value={wallet.bankroll} className="ts-wallet-stat-value">{`$${wallet.bankroll.toFixed(2)}`}</Flash>
+          <div className="ts-wallet-stat-label">24H HIGH</div>
+          <div className="ts-wallet-stat-value">{m.high24 ? fmtUsd0(m.high24) : '—'}</div>
         </div>
         <div>
-          <div className="ts-wallet-stat-label">DEPOSITS</div>
-          <div className="ts-wallet-stat-value">{wallet.deposits.toLocaleString('en-US')}</div>
+          <div className="ts-wallet-stat-label">24H LOW</div>
+          <div className="ts-wallet-stat-value">{m.low24 ? fmtUsd0(m.low24) : '—'}</div>
         </div>
         <div>
-          <div className="ts-wallet-stat-label">POSITIONS</div>
-          <Flash value={wallet.positions} className="ts-wallet-stat-value">{`$${wallet.positions.toFixed(2)}`}</Flash>
+          <div className="ts-wallet-stat-label">24H VOL</div>
+          <div className="ts-wallet-stat-value">{m.vol24 ? `${Math.round(m.vol24).toLocaleString('en-US')} BTC` : '—'}</div>
         </div>
       </div>
       <div className="ts-matrix">
         <div className="ts-matrix-title">
-          <span>▸ PAYOFF MATRIX · NODES + STRIKE LEVELS</span>
-          <span className="ts-badge ts-badge--grey">LOW</span>
+          <span>▸ MOVE MATRIX · BPS · {m.matrix.cols.join(' / ')}</span>
+          <span className="ts-badge ts-badge--grey">BIGGEST □</span>
         </div>
         <div className="ts-matrix-grid">
-          {matrix.rows.map((row, r) => (
-            <MatrixRow key={row.sym} row={row} r={r} selected={matrix.selected} />
+          {m.matrix.rows.map((row, r) => (
+            <MatrixRow key={row.sym} row={row} r={r} selected={m.matrix.selected} />
           ))}
         </div>
       </div>
@@ -253,25 +300,25 @@ function WalletPanel({ wallet, matrix }) {
 }
 
 function EdgePanel({ edge }) {
-  const rawTone = edge.raw >= 0 ? 'green' : 'red'
-  const bookTone = edge.book >= 0 ? 'green' : 'red'
+  const microTone = edge.raw >= 0 ? 'green' : 'red'
+  const trendTone = edge.book >= 0 ? 'green' : 'red'
   return (
     <Panel
       title="EDGE OSCILLATOR"
-      subtitle="MODEL VS BOOK VS CROWD"
+      subtitle="MICROPRICE · KALMAN TREND · FLOW (BTC)"
       badge="LIVE"
       badgeTone="green"
-      right={<Flash value={edge.raw} className={`ts-tiny ts-${rawTone}`}>{fmtEdge(edge.raw)}</Flash>}
+      right={<Flash value={+edge.raw.toFixed(4)} className={`ts-tiny ts-${microTone}`}>{fmtBps(edge.raw, 3)}</Flash>}
     >
       <div className="ts-chart-row">
         <div className="ts-chart-wrap">
           <EdgeOscillatorChart edge={edge} />
         </div>
         <div className="ts-rail">
-          <Kv label="RAW EDGE" value={edge.raw} display={fmtEdge(edge.raw)} tone={rawTone} />
-          <Kv label="BOOK EDGE" value={edge.book} display={fmtEdge(edge.book)} tone={bookTone} />
-          <Kv label="CROWD EDGE" value={edge.crowd} display={edge.crowd.toFixed(3)} tone="dim" />
-          <Kv label="EDGE REMAINING" value={edge.remaining} display={edge.remaining.toFixed(1)} tone="amber" />
+          <Kv label="MICROPRICE" value={+edge.raw.toFixed(4)} display={fmtBps(edge.raw, 3)} tone={microTone} />
+          <Kv label="KALMAN TREND" value={+edge.book.toFixed(3)} display={fmtBps(edge.book, 2)} tone={trendTone} />
+          <Kv label="FLOW 10S" value={+edge.crowd.toFixed(2)} display={fmtSigned(edge.crowd)} tone={edge.crowd >= 0 ? 'green' : 'red'} />
+          <Kv label="SPREAD" value={+edge.spreadBps.toFixed(4)} display={fmtBps(edge.spreadBps, 3)} tone="amber" />
         </div>
       </div>
     </Panel>
@@ -282,89 +329,100 @@ function ExitPanel({ exit }) {
   return (
     <Panel
       title="EXIT SIMULATOR"
-      subtitle="MONTE CARLO · 3 BARRIERS"
-      badge="LIVE"
+      subtitle={`MONTE CARLO · 60 S · ±${exit.barrier} BPS BARRIERS`}
+      badge="LIVE σ"
       badgeTone="amber"
-      right={<Flash value={exit.pUp} className="ts-tiny ts-amber">{`P(UP) ${exit.pUp.toFixed(2)}`}</Flash>}
+      right={<Flash value={+exit.sigma60.toFixed(2)} className="ts-tiny ts-amber">{`σ60 ${exit.sigma60.toFixed(1)} BPS`}</Flash>}
     >
       <div className="ts-chart-row">
         <div className="ts-chart-wrap">
           <MonteCarloFanChart exit={exit} />
         </div>
         <div className="ts-rail">
-          <Kv label="P(UP)" value={exit.pUp} display={exit.pUp.toFixed(2)} tone="amber" />
-          <Kv label="P(DOWN)" value={exit.pDown} display={exit.pDown.toFixed(2)} tone="amber" />
-          <Kv label="P(TOUCH)" value={0} display="0.00" tone="red" />
-          <Kv label="EXIT" value={exit.exitPct} display={`+${Math.round(exit.exitPct)}%`} tone="green" />
+          <Kv label={`P(TOUCH +${exit.barrier})`} value={+exit.pTouchUp.toFixed(3)} display={`${(exit.pTouchUp * 100).toFixed(1)}%`} tone="green" />
+          <Kv label={`P(TOUCH −${exit.barrier})`} value={+exit.pTouchDown.toFixed(3)} display={`${(exit.pTouchDown * 100).toFixed(1)}%`} tone="red" />
+          <Kv label="σ 60 S" value={+exit.sigma60.toFixed(2)} display={fmtBps(exit.sigma60, 1)} tone="amber" />
+          <Kv label="BARRIER" value={exit.barrier} display={`±${exit.barrier} BPS`} tone="dim" />
         </div>
       </div>
     </Panel>
   )
 }
 
-function EntanglePanel({ entangle }) {
+function CorrelationPanel({ entangle }) {
+  const maxBar = Math.max(...entangle.bars, 1e-9)
   return (
-    <Panel title="ENTANGLEMENT MAP" subtitle="HOLDERS" badge="LIVE" badgeTone="green">
+    <Panel title="CORRELATION MAP" subtitle="1-MIN RETURNS · LAST HOUR" badge="LIVE" badgeTone="green">
       <div className="ts-row ts-tiny ts-mute" style={{ marginBottom: 4 }}>
-        <span>
-          <Flash value={entangle.orders} className="ts-mute">{entangle.orders}</Flash> ORDERS ·{' '}
-          <Flash value={entangle.wallets} className="ts-mute">{entangle.wallets}</Flash> WALLETS
-        </span>
-        <span className="ts-cyan">ETH #13</span>
+        <span>BTC VOLUME / MIN · LAST 12 MIN</span>
+        <span className="ts-cyan">{entangle.corr.length} PAIRS</span>
       </div>
       <div className="ts-entangle-bars" aria-hidden="true">
-        {entangle.bars.map((h, i) => (
-          <span key={i} style={{ height: `${(h / 40) * 100}%` }} />
+        {entangle.bars.map((v, i) => (
+          <span key={i} style={{ height: `${Math.max(4, (v / maxBar) * 100)}%` }} />
         ))}
       </div>
       <div className="ts-chart-wrap" style={{ background: '#080d17' }}>
-        <StaticEntangleChart />
-        <span className="ts-canvas-tag">RADAR · STATIC</span>
+        <CorrelationChart syms={entangle.syms} corr={entangle.corr} />
+        <span className="ts-canvas-tag">GREEN = MOVE TOGETHER · NUMBER = CORRELATION</span>
       </div>
     </Panel>
   )
 }
 
 function TorusPanel({ torus }) {
+  const lp = torus.lastPrint
   return (
     <Panel
-      title="HIROFISH"
-      subtitle="SWARM HILL · SEVEN SEEDS · 4,096 AGENTS · GPU · WEBGL2"
-      badge="LIVE · CANVAS"
+      title="ORDER FLOW TORUS"
+      subtitle="BTC-USD · FLASH RATE = REAL TRADE RATE · COLOUR = REAL BUY SHARE"
+      badge="LIVE · VISUAL"
       badgeTone="green"
       bodyClassName="ts-panel-body--flush"
     >
       <div className="ts-torus-body">
         <div className="ts-torus-axis">
-          {TORUS_AXIS.map((a) => (
-            <span key={a.label} className={`is-${a.tone}`}>
-              {a.label}
-            </span>
-          ))}
+          <span className="is-white">TAPE</span>
+          <span className="is-amber">FLOW</span>
+          <span className="is-green">BUYS</span>
+          <span className="is-amber">SELLS</span>
+          <span className="is-cyan">λ(t)</span>
+          <span className="is-white">σ</span>
+          <span className="is-amber">SPREAD</span>
+          <span className="is-white">BOOK</span>
         </div>
         <TorusSwarm torus={torus} />
         <div className="ts-torus-right">
-          <Flash value={torus.open} className="ts-mute">{`OPEN ${torus.open.toFixed(1)}%`}</Flash>
-          <span>AXIS LOCK</span>
-          <span className="ts-cyan">{torus.agents.toLocaleString('en-US')} AGENTS</span>
-          <span>SEVEN SEEDS</span>
-          <Flash value={torus.pUp} className="ts-amber">{`${torus.pUp.toFixed(3)} P(UP)`}</Flash>
-          <span>GPU · WEBGL2</span>
+          <Flash value={+torus.rate.toFixed(1)} className="ts-mute">{`${torus.rate.toFixed(1)} TRADES/S`}</Flash>
+          <span>{`FLOW 10S ${fmtSigned(torus.imb10)}`}</span>
+          <span className="ts-cyan">{`λ ${torus.lambda.toFixed(1)}/S`}</span>
+          <span>{`μ ${torus.mu.toFixed(1)}/S`}</span>
+          <Flash value={+torus.buyShare.toFixed(3)} className="ts-amber">{`BUY ${(torus.buyShare * 100).toFixed(0)}%`}</Flash>
+          <span>{torus.regime}</span>
         </div>
       </div>
       <div className="ts-torus-foot">
         <div className="ts-signal-box">
-          SIGNAL AREA · {torus.signalMarket} ·{' '}
-          <Flash value={torus.edge} className="ts-white">{`EDGE +${torus.edge.toFixed(1)}¢`}</Flash> · {torus.t}
-          <br />
-          <span style={{ color: '#c99a4a' }}>
-            TAKE <Flash value={torus.take} className="ts-amber">{torus.take.toFixed(2)}</Flash> · ASK{' '}
-            <Flash value={torus.ask} className="ts-amber">{torus.ask.toFixed(2)}</Flash> · 1/4 KELLY · DEPTH {torus.depth}
-          </span>
+          LAST BIG PRINT · BTC ·{' '}
+          {lp ? (
+            <>
+              <span className={lp.side === 'BUY' ? 'ts-green' : 'ts-red'}>{lp.side}</span> {fmtSize(lp.size)} BTC @ {fmtPrice(lp.price)}
+              <br />
+              <span style={{ color: '#c99a4a' }}>
+                ${Math.round(lp.notional).toLocaleString('en-US')} · {new Date(lp.t).toISOString().slice(11, 19)} UTC
+              </span>
+            </>
+          ) : (
+            <>
+              NONE ≥ $50,000 YET
+              <br />
+              <span style={{ color: '#c99a4a' }}>WATCHING EVERY BTC-USD TRADE</span>
+            </>
+          )}
         </div>
         <div className="ts-agent-box">
-          <i /> AGENT QUEUE <Flash value={torus.queue} className="ts-white">{torus.queue.toLocaleString('en-US')}</Flash>{' '}
-          <span className="ts-green">{torus.queuedPct}%</span> <span className="ts-mute">PLACED/S {torus.placed}</span>
+          <i /> VOLUME 60S <Flash value={+torus.volume60.toFixed(3)} className="ts-white">{torus.volume60.toFixed(3)} BTC</Flash>{' '}
+          <span className="ts-mute">SPREAD ${torus.spreadUsd.toFixed(2)}</span>
         </div>
       </div>
     </Panel>
@@ -383,42 +441,36 @@ function ScoreRow({ row }) {
         <Flash value={row.reason} className="ts-score-reason">{row.reason}</Flash>
       </div>
       <Flash value={row.side} className="ts-score-side">{row.side}</Flash>
-      <span className="ts-score-gauge" style={{ '--pos': `${Math.round(row.pos)}%` }} />
+      <span className="ts-score-gauge" style={{ '--pos': `${Math.round(row.pos)}%` }} title="Buy share of volume, last 60 s" />
       <span style={{ minWidth: 0 }}>
         <MiniSpark points={row.spark} color={row.color} />
       </span>
-      <Flash value={row.pnl} className={`ts-score-pnl ${row.pnl >= 0 ? 'ts-green' : 'ts-red'}`}>
-        {`${row.pnl >= 0 ? '+' : ''}${row.pnl.toFixed(2)}`}
+      <Flash value={+row.pnl.toFixed(3)} className={`ts-score-pnl ${row.pnl >= 0 ? 'ts-green' : 'ts-red'}`}>
+        {`${row.pnl >= 0 ? '+' : ''}${row.pnl.toFixed(2)}%`}
       </Flash>
     </div>
   )
 }
 
-function ScorePanel({ scores, hist, strip }) {
+function SignalPanel({ scores, hist, histRaw, strip }) {
   return (
-    <Panel title="SCORE LADDER" subtitle="WHERE EACH DECISION LANDS" badge="ENTRY 2.62 · 626 IN" badgeTone="amber" className="ts-flex-score">
+    <Panel title="SIGNAL LADDER" subtitle="MOMENTUM z-SCORE · 1 MIN + 5 MIN" badge="4 COINS · 8 SIGNALS" badgeTone="amber" className="ts-flex-score">
       <div className="ts-score-list">
         {scores.map((row) => (
           <ScoreRow key={row.id} row={row} />
         ))}
       </div>
       <div className="ts-score-minis">
-        <MiniBox title="LAST 10 MINUTES" extra={<span className="ts-amber">FILLS 10</span>}>
+        <MiniBox title="BTC TRADES / 30 S" extra={<span className="ts-amber">{histRaw.length ? histRaw[histRaw.length - 1] : 0} NOW</span>}>
           <div className="ts-mini-bars" aria-hidden="true">
             {hist.map((h, i) => (
-              <span
-                key={i}
-                style={{
-                  height: `${h}%`,
-                  background: i === 3 || h > 90 ? '#34e89e' : i % 2 ? '#f5a524' : '#b8781a',
-                }}
-              />
+              <span key={i} style={{ height: `${h}%`, background: i === hist.length - 1 ? '#34e89e' : i % 2 ? '#f5a524' : '#b8781a' }} />
             ))}
           </div>
         </MiniBox>
-        <MiniBox title="SCORE STRIP · LAST 60 S" extra={<span className="ts-mute">42 / 58 PTS</span>}>
+        <MiniBox title="BTC 1M SCORE · EVERY 5 S" extra={<span className="ts-mute">{strip[strip.length - 1]} PTS</span>}>
           <div className="ts-grow-min">
-            <MiniSpark points={strip} color="#34e89e" />
+            <MiniSpark points={strip.length > 1 ? strip : [strip[0], strip[0]]} color="#34e89e" />
           </div>
         </MiniBox>
       </div>
@@ -428,7 +480,7 @@ function ScorePanel({ scores, hist, strip }) {
 
 function QuantPanel({ quant }) {
   return (
-    <Panel title="QUANT METRICS" subtitle="BTC / USD · STRIKE · CHAINLINK" badge="BTC 5M · #13" badgeTone="cyan" className="ts-flex-quant">
+    <Panel title="QUANT METRICS" subtitle="BTC / USD · 1-MIN CANDLES · EMA 8 / 21" badge="COINBASE" badgeTone="cyan" className="ts-flex-quant">
       <div className="ts-chart-wrap">
         <QuantMetricsChart quant={quant} />
       </div>
@@ -436,45 +488,40 @@ function QuantPanel({ quant }) {
   )
 }
 
-function MatchRiverPanel({ river }) {
+function FlowRiverPanel({ river }) {
   return (
-    <Panel title="MATCH RIVER" subtitle="POLYMARKET BOOK · 500 MS TICKS" badge="PAPER · SIM" badgeTone="green">
+    <Panel title="FLOW RIVER" subtitle="BTC-USD TRADES · 500 MS BARS" badge="LIVE" badgeTone="green">
       <div className="ts-row ts-tiny ts-mute" style={{ marginBottom: 3 }}>
         <span>
-          TICK <Flash value={river.tick} className="ts-mute">{river.tick.toLocaleString('en-US')}</Flash> · 500 MS · ORDERBOOK 50ms
+          TICK <Flash value={river.tick} className="ts-mute">{river.tick.toLocaleString('en-US')}</Flash> · 500 MS · BLUE BUY / AMBER SELL
         </span>
         <span>
-          PAPER/S <Flash value={river.paperPerS} className="ts-mute">{river.paperPerS.toLocaleString('en-US')}</Flash> · TAKE/S{' '}
-          <Flash value={river.takePerS} className="ts-mute">{river.takePerS}</Flash> ·{' '}
-          <span className="ts-green">
-            HITS <Flash value={river.hits} className="ts-green">{river.hits.toFixed(1)}</Flash>
-          </span>
+          TRADES/S <Flash value={+river.tradesPerSec.toFixed(1)} className="ts-mute">{river.tradesPerSec.toFixed(1)}</Flash> ·{' '}
+          <span className="ts-green">BUYS {river.buysPerSec.toFixed(1)}</span> · <span className="ts-red">SELLS {river.sellsPerSec.toFixed(1)}</span>
         </span>
       </div>
       <div className="ts-river-canvas">
         <MatchRiverChart river={river} />
       </div>
       <div className="ts-river-labels">
-        <span>BOOK / ASK</span>
-        <span>SPREAD <Flash value={river.spread} className="ts-mute">{river.spread}</Flash></span>
-        <span>MID PT</span>
-        <Flash value={river.mid} className="ts-mute">{river.mid.toFixed(1)}</Flash>
-        <span>TAKE</span>
+        <span>VOLUME / TICK</span>
+        <span>SPREAD ${river.spreadUsd.toFixed(2)}</span>
+        <span>MID</span>
+        <Flash value={+river.mid.toFixed(2)} className="ts-mute">{fmtPrice(river.mid)}</Flash>
+        <span>NOW</span>
       </div>
       <div className="ts-river-minis">
-        <MiniBox title="PRESSURE" extra={<Flash value={river.pressure} className="ts-green">{river.pressure} S</Flash>}>
+        <MiniBox title="BUY SHARE · 5 S" extra={<Flash value={Math.round(river.buySharePct)} className="ts-green">{Math.round(river.buySharePct)}% 1M</Flash>}>
           <div className="ts-meter" aria-hidden="true">
             {river.meter.map((h, i) => (
               <span key={i} style={{ height: `${h}%` }} />
             ))}
           </div>
         </MiniBox>
-        <MiniBox title="SPREAD NOISE · 500MS" extra={<span className="ts-amber">3.0–6.0</span>}>
-          <div className="ts-grow-min">
-            <NoiseChart data={river.noise} />
-          </div>
+        <MiniBox title="SPREAD · 500 MS" extra={<span className="ts-amber">MAX {river.noiseMax.toFixed(3)} BPS</span>}>
+          <div className="ts-grow-min">{river.noise.length > 1 && <NoiseChart data={river.noise} />}</div>
         </MiniBox>
-        <MiniBox title="VOL" extra={<Flash value={river.volTotal} className="ts-cyan">{river.volTotal.toLocaleString('en-US')}</Flash>}>
+        <MiniBox title="VOL 60 S" extra={<Flash value={+river.volume60.toFixed(3)} className="ts-cyan">{river.volume60.toFixed(3)} BTC</Flash>}>
           <div className="ts-vol-bars" aria-hidden="true">
             {river.vol.map((h, i) => (
               <span key={i} style={{ height: `${h}%` }} />
@@ -488,7 +535,7 @@ function MatchRiverPanel({ river }) {
 
 function LogPanel({ log }) {
   return (
-    <Panel title="AGENT LOG" subtitle="TAIL -F · SIX AGENTS" badge="2,211 · 3.4/s" badgeTone="green" className="ts-grow-1">
+    <Panel title="EVENT LOG" subtitle="BIG PRINTS · REGIME · BURSTS · SPREAD · HIGHS" badge="LIVE" badgeTone="green" className="ts-grow-1">
       <div className="ts-log">
         <div className="ts-log-head">
           <span>UTC</span>
@@ -517,11 +564,9 @@ function LogPanel({ log }) {
 
 function TapePanel({ tape }) {
   return (
-    <Panel title="TRADE TAPE" subtitle="EVERY PRINT ON THE BOOK" badge="SIM" badgeTone="grey" className="ts-grow-2">
+    <Panel title="TRADE TAPE" subtitle="EVERY BTC-USD PRINT" badge="LIVE" badgeTone="green" className="ts-grow-2">
       <div className="ts-tape">
-        <div className="ts-tape-chart">
-          <TradeTapeChart tape={tape} />
-        </div>
+        <div className="ts-tape-chart">{tape.rows.length > 0 && <TradeTapeChart tape={tape} />}</div>
         <div className="ts-tape-table">
           <div className="ts-tape-head">
             <span>PRICE</span>
@@ -531,7 +576,7 @@ function TapePanel({ tape }) {
           {tape.rows.map((r) => (
             <div key={r.id} className={`ts-tape-row ${r.fresh ? 'is-fresh' : ''}`}>
               <span>{fmtPrice(r.px)}</span>
-              <span>{r.sz.toFixed(3)}</span>
+              <span>{fmtSize(r.sz)}</span>
               <span className={r.side === 'BUY' ? 'is-green' : 'is-red'}>{r.side}</span>
             </div>
           ))}
@@ -548,7 +593,7 @@ function FooterTicker() {
         <div className="ts-foot-track">
           {[0, 1].map((copy) => (
             <div key={copy} className="ts-foot-copy" aria-hidden={copy === 1}>
-              {FOOT_RULES.flatMap((r, i) => [
+              {FOOT_NOTES.flatMap((r, i) => [
                 i > 0 ? <span key={`d-${r}`} className="ts-mute">·</span> : null,
                 <span key={r}>{r}</span>,
               ])}
@@ -560,60 +605,80 @@ function FooterTicker() {
   )
 }
 
+function Waiting({ feed }) {
+  return (
+    <div className="ts-lab ts-lab--empty">
+      <div className="ts-lab-waiting">
+        <FeedPill feed={feed} />
+        <p>Waiting for the first real prices. Every panel starts as soon as the live feed sends data.</p>
+      </div>
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
 export function TradingSystemPage() {
-  const feed = useSimulatedFeed()
+  const { desk, lab, feed } = useLiveMarket()
+  const [view, setView] = useState('desk')
 
   const onLogout = () => {
     signOut()
     navigate('/login')
   }
 
-  return (
-    <div className="ts-shell">
-      <Header feed={feed} onLogout={onLogout} />
-      <NewsTicker items={feed.ticker} />
-
+  let body
+  if (view === 'lab') body = <QuantLab snap={lab} feed={feed} />
+  else if (!desk) body = <Waiting feed={feed} />
+  else
+    body = (
       <div className="ts-main">
         <div className="ts-cell ts-a-wallet">
-          <WalletPanel wallet={feed.wallet} matrix={feed.matrix} />
+          <MarketPanel market={desk.market} />
         </div>
 
         <div className="ts-cell ts-a-midtop">
-          <EdgePanel edge={feed.edge} />
-          <ExitPanel exit={feed.exit} />
+          <EdgePanel edge={desk.edge} />
+          <ExitPanel exit={desk.exit} />
         </div>
 
         <div className="ts-cell ts-a-entangle">
-          <EntanglePanel entangle={feed.entangle} />
+          <CorrelationPanel entangle={desk.entangle} />
         </div>
 
         <div className="ts-cell ts-a-torus">
-          <TorusPanel torus={feed.torus} />
+          <TorusPanel torus={desk.torus} />
         </div>
 
         <div className="ts-cell ts-a-midright">
-          <ScorePanel scores={feed.scores} hist={feed.scoreHist} strip={feed.scoreStrip} />
-          <QuantPanel quant={feed.quant} />
+          <SignalPanel scores={desk.scores} hist={desk.scoreHist} histRaw={desk.scoreHistRaw} strip={desk.scoreStrip} />
+          <QuantPanel quant={desk.quant} />
         </div>
 
         <div className="ts-cell ts-a-river">
-          <MatchRiverPanel river={feed.river} />
+          <FlowRiverPanel river={desk.river} />
         </div>
 
         <div className="ts-cell ts-cell--row ts-a-botright">
-          <LogPanel log={feed.log} />
-          <TapePanel tape={feed.tape} />
+          <LogPanel log={desk.log} />
+          <TapePanel tape={desk.tape} />
         </div>
       </div>
+    )
+
+  return (
+    <div className="ts-shell">
+      <Header desk={desk} feed={feed} onLogout={onLogout} view={view} onView={setView} />
+      <MarketTicker items={desk ? desk.ticker : []} />
+
+      {body}
 
       <FooterTicker />
 
-      {/* signal curves from the torus swarm to the Score Ladder rows */}
-      <SignalOverlay scores={feed.scores} />
+      {/* signal curves from the torus to the Signal Ladder rows when real scores change */}
+      {view === 'desk' && desk && <SignalOverlay scores={desk.scores} />}
     </div>
   )
 }

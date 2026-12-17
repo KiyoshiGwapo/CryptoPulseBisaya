@@ -160,27 +160,19 @@ function smoothRange(st, lo, hi, dt, padLo, padHi) {
 
 const EDGE_MAX = 110
 
-function seedEdgeHistory(edge) {
-  const arr = []
-  for (let i = 0; i < EDGE_MAX - 1; i++) {
-    const wob = Math.sin(i * 0.33) * 0.32 + Math.sin(i * 0.11 + 1) * 0.22
-    arr.push({
-      raw: -0.55 + wob - Math.sin(i * 0.05) * 0.25,
-      book: -0.32 + wob * 0.75 - Math.sin(i * 0.05) * 0.18,
-      crowd: 0.0035 + Math.max(0, Math.sin(i * 0.42)) * 0.004 + (i % 19 === 0 ? 0.003 : 0),
-    })
-  }
-  arr.push({ raw: edge.raw, book: edge.book, crowd: edge.crowd })
-  return arr
-}
-
+/**
+ * edge.raw   microprice − mid (bps, amber)
+ * edge.book  Kalman trend: mid − filtered fair (bps, white)
+ * edge.crowd trade-flow imbalance last 10 s (−1..1, red/green band at the bottom)
+ * History starts empty and fills with real ticks.
+ */
 export function EdgeOscillatorChart({ edge }) {
   const stateRef = useRef(null)
 
-  const draw = (ctx, w, h, t) => {
+  const draw = (ctx, w, h, t, dt) => {
     const key = `${edge.raw}|${edge.book}|${edge.crowd}`
     if (!stateRef.current) {
-      stateRef.current = { hist: seedEdgeHistory(edge), key, lastPush: t - 0.5 }
+      stateRef.current = { hist: [{ raw: edge.raw, book: edge.book, crowd: edge.crowd }], key, lastPush: t, scale: null }
     }
     const st = stateRef.current
     if (key !== st.key) {
@@ -194,36 +186,43 @@ export function EdgeOscillatorChart({ edge }) {
     const step = w / (EDGE_MAX - 1)
     const shift = clamp((t - st.lastPush) / 0.5, 0, 1) * step
     const padY = 5
-    const yRaw = (v) => padY + (1 - (clamp(v, -2.2, 1.6) + 2.2) / 3.8) * (h - padY * 2)
-    const yCrowd = (v) => h - padY - (0.08 + clamp(v / 0.01, 0, 1) * 0.3) * (h - padY * 2)
+    // symmetric scale around zero, eased so the lines do not jump
+    const target = Math.max(0.02, maxOf(st.hist, (p) => Math.max(Math.abs(p.raw), Math.abs(p.book))) * 1.15)
+    st.scale = st.scale == null ? target : lerp(st.scale, target, Math.min(1, dt * 3))
+    const topH = (h - padY * 2) * 0.72
+    const yRaw = (v) => padY + topH / 2 - (clamp(v, -st.scale, st.scale) / st.scale) * (topH / 2)
+    const bandTop = padY + topH + 4
+    const bandH = Math.max(6, h - padY - bandTop)
+    const yCrowd = (v) => bandTop + bandH / 2 - clamp(v, -1, 1) * (bandH / 2)
     const X = (i) => w - (n - 1 - i) * step - shift
 
-    // zero line
-    const y0 = yRaw(0)
+    // zero lines
     ctx.save()
     ctx.strokeStyle = 'rgba(52,232,158,0.34)'
     ctx.setLineDash([3, 3])
     ctx.lineWidth = 1
-    ctx.beginPath()
-    ctx.moveTo(0, y0)
-    ctx.lineTo(w, y0)
-    ctx.stroke()
+    for (const y of [yRaw(0), yCrowd(0)]) {
+      ctx.beginPath()
+      ctx.moveTo(0, y)
+      ctx.lineTo(w, y)
+      ctx.stroke()
+    }
     ctx.restore()
 
-    // lines: book (white), raw (amber), crowd (red)
+    if (n < 2) return
+    // lines: Kalman trend (white), microprice edge (amber), flow imbalance (red)
     strokeSeries(ctx, st.hist.map((p, i) => [X(i), yRaw(p.book)]), COL.white, 1.1, 4)
     strokeSeries(ctx, st.hist.map((p, i) => [X(i), yRaw(p.raw)]), COL.amber, 1.5, 8)
     strokeSeries(ctx, st.hist.map((p, i) => [X(i), yCrowd(p.crowd)]), COL.red, 1.1, 6)
 
-    // event dots
+    // dots where the flow is strongly one-sided
     ctx.save()
-    for (let i = n - 1; i >= 0; i -= 11) {
+    for (let i = n - 1; i >= 0; i -= 6) {
       const p = st.hist[i]
-      const x = X(i)
-      const y = yRaw(p.raw)
-      const color = p.crowd > 0.006 ? COL.red : i % 22 === 0 ? COL.cyan : COL.amber
+      if (Math.abs(p.crowd) < 0.5) continue
+      const color = p.crowd > 0 ? COL.green : COL.red
       ctx.beginPath()
-      ctx.arc(x, y, 1.9, 0, Math.PI * 2)
+      ctx.arc(X(i), yCrowd(p.crowd), 1.9, 0, Math.PI * 2)
       ctx.fillStyle = color
       ctx.shadowColor = color
       ctx.shadowBlur = 6
@@ -260,22 +259,30 @@ export function EdgeOscillatorChart({ edge }) {
 
 const FAN_CYCLE = 4.8
 
-function makeFanCycle(t, pUp) {
+/**
+ * Monte Carlo fan for the next 60 s: 64 paths with the live per-tick GARCH
+ * volatility (exit.sigmaTickBps). Barrier lines at ±exit.barrier bps.
+ * Values are in bps from the current price.
+ */
+function makeFanCycle(t, exit) {
   const count = 64
   const steps = 46
-  const drift = (pUp - 0.5) * 0.9
+  const stepSd = Math.max(1e-6, exit.sigmaTickBps) * Math.sqrt(120 / (steps - 1))
   const paths = []
   for (let i = 0; i < count; i++) {
-    let v = 0.5
+    let v = 0
     const pts = [v]
-    const vol = 0.034 + Math.random() * 0.022
     for (let s = 1; s < steps; s++) {
-      v = clamp(v + drift / steps + (Math.random() - 0.5) * vol * 2, 0.04, 0.96)
+      // Box-Muller normal draw
+      const u = 1 - Math.random()
+      const z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random())
+      v += z * stepSd
       pts.push(v)
     }
-    paths.push({ pts, color: pts[steps - 1] > 0.4 ? COL.green : COL.red })
+    paths.push({ pts, color: pts[steps - 1] >= 0 ? COL.green : COL.red })
   }
-  return { start: t, pUp, paths, steps }
+  const range = Math.max(exit.barrier * 1.35, 3 * stepSd * Math.sqrt(steps - 1), 1)
+  return { start: t, paths, steps, range, barrier: exit.barrier }
 }
 
 export function MonteCarloFanChart({ exit }) {
@@ -284,7 +291,7 @@ export function MonteCarloFanChart({ exit }) {
   const draw = (ctx, w, h, t) => {
     let st = stateRef.current
     if (!st || t - st.start >= FAN_CYCLE + 0.25) {
-      st = makeFanCycle(t, exit.pUp)
+      st = makeFanCycle(t, exit)
       stateRef.current = st
     }
     const progress = clamp((t - st.start) / FAN_CYCLE, 0, 1)
@@ -294,7 +301,7 @@ export function MonteCarloFanChart({ exit }) {
     const cw = w - padX * 2
     const ch = h - padY * 2
     const X = (u) => padX + u * cw
-    const Y = (v) => h - padY - v * ch
+    const Y = (v) => h - padY - clamp(0.5 + v / (2 * st.range), 0.02, 0.98) * ch
     const steps = st.steps
     const shown = Math.max(1, Math.floor(progress * (steps - 1)) + 1)
 
@@ -303,9 +310,9 @@ export function MonteCarloFanChart({ exit }) {
     ctx.setLineDash([4, 3])
     ctx.lineWidth = 1
     for (const [v, color] of [
-      [0.76, COL.green],
-      [0.4, COL.amber],
-      [0.14, COL.red],
+      [st.barrier, COL.green],
+      [0, COL.amber],
+      [-st.barrier, COL.red],
     ]) {
       ctx.strokeStyle = color
       ctx.globalAlpha = 0.55
@@ -351,7 +358,7 @@ export function MonteCarloFanChart({ exit }) {
 
     // start anchor pulse
     const sx = X(0.02)
-    const sy = Y(0.5)
+    const sy = Y(0)
     const pulse = 2 + ((Math.sin(t * 4) + 1) / 2) * 2.2
     ctx.globalAlpha = fade
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'
@@ -377,46 +384,16 @@ export function MonteCarloFanChart({ exit }) {
 /* ================================================================== */
 
 const QUANT_MAX_CANDLES = 46
-const QUANT_TICKS_PER_CANDLE = 4
 
-function seedQuant(price) {
-  const candles = []
-  let p = price - 68
-  for (let i = 0; i < QUANT_MAX_CANDLES - 1; i++) {
-    const o = p
-    const c = o + (Math.random() - 0.35) * 20
-    const h = Math.max(o, c) + Math.random() * 9
-    const l = Math.min(o, c) - Math.random() * 9
-    candles.push({ o, h, l, c })
-    p = c
-  }
-  candles.push({ o: p, h: Math.max(p, price), l: Math.min(p, price), c: price })
-  return { candles, ticks: 0, lastPrice: price, lastPush: -1, lo: null, hi: null }
-}
-
+/** quant.candles: real 1-minute BTC candles (oldest first), the last one live. */
 export function QuantMetricsChart({ quant }) {
   const stateRef = useRef(null)
 
   const draw = (ctx, w, h, t, dt) => {
-    if (!stateRef.current) stateRef.current = seedQuant(quant.price)
+    if (!stateRef.current) stateRef.current = { candles: [], lo: null, hi: null }
     const st = stateRef.current
-
-    if (quant.price !== st.lastPrice) {
-      const p = quant.price
-      st.lastPrice = p
-      st.lastPush = t
-      st.ticks++
-      const last = st.candles[st.candles.length - 1]
-      if (st.ticks >= QUANT_TICKS_PER_CANDLE) {
-        st.ticks = 0
-        st.candles.push({ o: p, h: p, l: p, c: p })
-        if (st.candles.length > QUANT_MAX_CANDLES) st.candles.shift()
-      } else {
-        last.c = p
-        last.h = Math.max(last.h, p)
-        last.l = Math.min(last.l, p)
-      }
-    }
+    st.candles = quant.candles || []
+    if (!st.candles.length) return
 
     const candles = st.candles
     const n = candles.length
@@ -434,9 +411,7 @@ export function QuantMetricsChart({ quant }) {
     const chartW = Math.max(10, w - padR - padL)
     const Y = (v) => padT + (1 - (v - st.lo) / Math.max(1e-6, st.hi - st.lo)) * (h - padT - padB)
     const step = chartW / (QUANT_MAX_CANDLES - 1)
-    const frac = (st.ticks + clamp((t - st.lastPush) / 0.5, 0, 1)) / QUANT_TICKS_PER_CANDLE
-    const shift = frac * step
-    const X = (i) => padL + chartW - (n - 1 - i) * step - shift
+    const X = (i) => padL + chartW - (n - 1 - i) * step
 
     // bell-curve histogram overlay (strike distribution)
     const lastClose = candles[n - 1].c
@@ -535,17 +510,8 @@ export function QuantMetricsChart({ quant }) {
 const TAPE_MAX = 60
 
 function seedTape(tape) {
-  const rows = [...tape.rows].reverse()
-  const newest = tape.rows[0]?.px ?? 60914
-  const oldest = rows[0]?.px ?? newest - 40
-  const hist = []
-  let p = oldest - 78
-  for (let i = 0; i < TAPE_MAX - rows.length; i++) {
-    p += 1.15 + (Math.random() - 0.5) * 4
-    hist.push({ px: p, side: Math.random() > 0.5 ? 'BUY' : 'SELL' })
-  }
-  for (const r of rows) hist.push({ px: r.px, side: r.side })
-  return { hist: hist.slice(-TAPE_MAX), lastId: tape.rows[0]?.id, lastPush: -1, lo: null, hi: null }
+  const hist = [...tape.rows].reverse().map((r) => ({ px: r.px, side: r.side }))
+  return { hist, lastId: tape.rows[0]?.id, lastPush: -1, lo: null, hi: null }
 }
 
 export function TradeTapeChart({ tape }) {
@@ -562,6 +528,7 @@ export function TradeTapeChart({ tape }) {
       st.lastPush = t
     }
     const n = st.hist.length
+    if (n < 1) return
 
     smoothRange(st, minOf(st.hist, (p) => p.px), maxOf(st.hist, (p) => p.px), dt, 0.3, 0.3)
 

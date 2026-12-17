@@ -299,8 +299,8 @@ export function TorusSwarm({ torus }) {
     <div className="ts-torus-stage ts-torus-stage--live">
       <canvas ref={canvasRef} className="ts-canvas" aria-hidden="true" />
       <div className="ts-torus-callout" ref={calloutRef}>
-        <b>FAIR-P TORUS</b> · BTC UP · RETAIL · UP FAIR {torus.pUp.toFixed(2)} · ASK {torus.ask.toFixed(2)}{' '}
-        <span className="ts-amber">[{torus.edge.toFixed(2)}]</span> CONTRAZION
+        <b>BTC-USD FLOW</b> · BUY SHARE {(torus.buyShare * 100).toFixed(0)}% · {torus.rate.toFixed(1)} TRADES/S{' '}
+        <span className="ts-amber">[λ {torus.lambda.toFixed(1)}/S]</span> {torus.regime}
       </div>
     </div>
   )

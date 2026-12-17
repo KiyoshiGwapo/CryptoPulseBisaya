@@ -1371,3 +1371,356 @@
     min-height: 20px;
   }
 }
+
+/* ================================================================== */
+/* View tabs (DESK / QUANT LAB)                                         */
+/* ================================================================== */
+
+.ts-view-tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ts-line);
+  border-radius: 2px;
+  background: #0a0f19;
+}
+.ts-view-tab {
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 1px;
+  background: transparent;
+  color: var(--ts-mute);
+  font: inherit;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.ts-view-tab:hover {
+  color: #fff;
+}
+.ts-view-tab.is-active {
+  background: rgba(74, 163, 255, 0.16);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(74, 163, 255, 0.5), 0 0 14px -4px rgba(74, 163, 255, 0.7);
+}
+
+/* ================================================================== */
+/* Quant Lab                                                            */
+/* ================================================================== */
+
+.ts-lab {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 5px;
+  padding: 5px;
+}
+
+.ts-lab-card .ts-panel-body {
+  padding: 6px 7px 5px;
+}
+
+.ts-lab-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ts-lab-formula {
+  flex: none;
+  padding: 5px 7px;
+  border: 1px solid rgba(74, 163, 255, 0.22);
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(74, 163, 255, 0.1), rgba(74, 163, 255, 0.02));
+  color: #fff;
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", Cambria, Georgia, serif;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 12px rgba(74, 163, 255, 0.45);
+}
+
+.ts-lab-desc {
+  flex: none;
+  margin: 0;
+  color: var(--ts-dim);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ts-lab-kvs {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 6px;
+}
+.ts-lab-kv {
+  min-width: 0;
+}
+.ts-lab-kv .ts-kv-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ts-lab-kv .ts-kv-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ts-lab-viz {
+  position: relative;
+  flex: 1;
+  min-height: 28px;
+  border: 1px solid rgba(27, 36, 51, 0.8);
+  border-radius: 2px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 100% 25%,
+    rgba(5, 8, 14, 0.6);
+  overflow: hidden;
+}
+.ts-lab-viz > .ts-fill {
+  position: absolute;
+  inset: 4px 4px 14px;
+  width: calc(100% - 8px);
+  height: calc(100% - 18px);
+}
+
+.ts-lab-glow {
+  filter: drop-shadow(0 0 3px currentColor);
+}
+
+.ts-lab-tag {
+  position: absolute;
+  left: 5px;
+  bottom: 2px;
+  right: 5px;
+  color: var(--ts-mute);
+  font-size: 7px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ts-lab-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--ts-amber);
+  box-shadow: 0 0 10px var(--ts-amber);
+}
+/* same inset box as the charts, so the dot's % position matches the svg */
+.ts-lab-plot {
+  position: absolute;
+  inset: 4px 4px 14px;
+}
+
+/* HMM regime probability bars */
+.ts-lab-probs {
+  position: absolute;
+  inset: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+}
+.ts-lab-prob {
+  display: grid;
+  grid-template-columns: 46px 1fr 32px;
+  align-items: center;
+  gap: 6px;
+}
+.ts-lab-prob-name {
+  color: var(--ts-dim);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+.ts-lab-prob-track {
+  height: 8px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+.ts-lab-prob-fill {
+  display: block;
+  height: 100%;
+  transition: width 0.4s ease;
+}
+.ts-lab-prob-fill.is-green { background: var(--ts-green); box-shadow: 0 0 10px var(--ts-green); }
+.ts-lab-prob-fill.is-amber { background: var(--ts-amber); box-shadow: 0 0 10px var(--ts-amber); }
+.ts-lab-prob-fill.is-red { background: var(--ts-red); box-shadow: 0 0 10px var(--ts-red); }
+.ts-lab-prob-val {
+  color: #fff;
+  font-size: 9px;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* validation strip */
+.ts-lab-valid {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid var(--ts-line);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(18, 26, 40, 0.92), rgba(10, 15, 24, 0.94));
+}
+.ts-lab-valid-title {
+  flex: none;
+  align-self: center;
+  width: 118px;
+  color: #fff;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+}
+.ts-lab-check {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 6px;
+  padding: 4px 7px;
+  border: 1px solid var(--ts-line);
+  border-left-width: 3px;
+  border-radius: 2px;
+  background: rgba(5, 8, 14, 0.55);
+}
+.ts-lab-check-label {
+  color: var(--ts-mute);
+  font-size: 7.5px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ts-lab-check-value {
+  grid-row: span 2;
+  align-self: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ts-lab-check-note {
+  color: var(--ts-dim);
+  font-size: 7.5px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ts-lab-check.is-pass { border-left-color: var(--ts-green); }
+.ts-lab-check.is-pass .ts-lab-check-value { color: var(--ts-green); }
+.ts-lab-check.is-warn { border-left-color: var(--ts-amber); }
+.ts-lab-check.is-warn .ts-lab-check-value { color: var(--ts-amber); }
+.ts-lab-check.is-fail { border-left-color: var(--ts-red); }
+.ts-lab-check.is-fail .ts-lab-check-value { color: var(--ts-red); }
+.ts-lab-check.is-wait { border-left-color: var(--ts-mute); }
+.ts-lab-check.is-wait .ts-lab-check-value { color: #fff; }
+
+
+/* short screens: tighter cards, hide the description */
+@media (max-height: 800px) and (min-height: 561px) and (min-width: 961px) {
+  .ts-lab-desc { display: none; }
+  .ts-lab-formula { font-size: 12.5px; padding: 3px 6px; }
+  .ts-lab-body { gap: 4px; }
+}
+
+/* narrow screens: let the lab scroll like the desk */
+@media (max-width: 960px), (max-height: 560px) {
+  .ts-lab {
+    flex: none;
+    height: 820px;
+    min-width: 980px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-lab-prob-fill { transition: none; }
+}
+
+/* narrower desktops: keep every formula on one line */
+@media (max-width: 1280px) {
+  .ts-lab-formula { font-size: 11px; padding: 4px 5px; letter-spacing: 0; }
+}
+
+/* live feed status (Quant Lab) */
+.ts-lab-feed {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+.ts-lab-feed b {
+  color: #fff;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+.ts-lab-feed.is-live { color: var(--ts-green); background: rgba(52, 232, 158, 0.08); }
+.ts-lab-feed.is-wait { color: var(--ts-amber); background: rgba(245, 165, 36, 0.08); }
+.ts-lab-feed-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  animation: ts-live-pulse 1.6s ease-in-out infinite;
+}
+
+.ts-lab--empty {
+  display: grid;
+  place-items: center;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+.ts-lab-waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+  text-align: center;
+}
+.ts-lab-waiting p {
+  margin: 0;
+  color: var(--ts-dim);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-lab-feed-dot { animation: none; }
+}
