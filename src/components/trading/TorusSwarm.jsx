@@ -98,7 +98,7 @@ export function TorusSwarm({ torus }) {
 
     const fov = 3.4
     const breathe = 1 + 0.024 * Math.sin(t * 1.7)
-    const scale = Math.min(w / 3.15, h / 2.5) * breathe
+    const scale = Math.min(w / 2.95, h / 2.3) * breathe
     const cx = w * 0.5
     const cy = h * 0.49
     const spin = t * 0.16
@@ -126,8 +126,8 @@ export function TorusSwarm({ torus }) {
     ctx.save()
     const bg = ctx.createRadialGradient(cx, cy, scale * 0.2, cx, cy, scale * 2)
     bg.addColorStop(0, 'rgba(8,14,26,0)')
-    bg.addColorStop(0.45, 'rgba(74,163,255,0.07)')
-    bg.addColorStop(0.7, 'rgba(120,170,255,0.05)')
+    bg.addColorStop(0.45, 'rgba(74,163,255,0.11)')
+    bg.addColorStop(0.7, 'rgba(120,170,255,0.08)')
     bg.addColorStop(1, 'rgba(7,10,18,0)')
     ctx.fillStyle = bg
     ctx.fillRect(0, 0, w, h)
@@ -148,20 +148,20 @@ export function TorusSwarm({ torus }) {
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
     // wide faint bloom for the bright filament paths only
-    ctx.strokeStyle = 'rgba(110,160,255,0.085)'
-    ctx.lineWidth = 2.2
+    ctx.strokeStyle = 'rgba(110,160,255,0.15)'
+    ctx.lineWidth = 3.0
     for (let b = 0; b < 2; b++) ctx.stroke(paths[b])
     // crisp thin pass
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
-    ctx.lineWidth = 0.55
+    ctx.lineWidth = 0.85
     for (let b = 0; b < 4; b++) {
       const tone = b % 2
       const bright = b < 2
       ctx.strokeStyle =
         tone === 0
-          ? `rgba(224,236,255,${bright ? 0.46 : 0.72})`
-          : `rgba(122,172,255,${bright ? 0.4 : 0.64})`
+          ? `rgba(224,236,255,${bright ? 0.62 : 0.9})`
+          : `rgba(122,172,255,${bright ? 0.55 : 0.82})`
       ctx.stroke(paths[b])
     }
     ctx.restore()
@@ -208,7 +208,7 @@ export function TorusSwarm({ torus }) {
       if (nd.flash > 0.05) {
         flashing.push({ bx, by, ex, ey, pulse, tone: nd.flashTone, flash: nd.flash })
       } else {
-        const r = 0.75 + pulse * 0.5
+        const r = 0.9 + pulse * 0.6
         dotPath.moveTo(ex + r, ey)
         dotPath.arc(ex, ey, r, 0, TAU)
       }
@@ -218,27 +218,27 @@ export function TorusSwarm({ torus }) {
 
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
-    ctx.strokeStyle = 'rgba(160,192,240,0.26)'
-    ctx.lineWidth = 0.6
+    ctx.strokeStyle = 'rgba(170,200,245,0.42)'
+    ctx.lineWidth = 0.8
     ctx.stroke(spokePath)
 
-    ctx.fillStyle = '#e4eeff'
-    ctx.globalAlpha = 0.74
+    ctx.fillStyle = '#eef4ff'
+    ctx.globalAlpha = 0.92
     ctx.fill(dotPath)
     ctx.globalAlpha = 1
 
     for (const f of flashing) {
       const tone = f.tone ? '#34e89e' : '#f5a524'
-      const r = 1 + f.pulse * 0.6 + f.flash * 2.4
-      ctx.strokeStyle = f.tone ? 'rgba(52,232,158,0.55)' : 'rgba(245,165,36,0.6)'
-      ctx.lineWidth = 0.7
+      const r = 1.2 + f.pulse * 0.7 + f.flash * 2.8
+      ctx.strokeStyle = f.tone ? 'rgba(52,232,158,0.75)' : 'rgba(245,165,36,0.8)'
+      ctx.lineWidth = 0.9
       ctx.beginPath()
       ctx.moveTo(f.bx, f.by)
       ctx.lineTo(f.ex, f.ey)
       ctx.stroke()
-      ctx.fillStyle = f.tone ? 'rgba(52,232,158,0.16)' : 'rgba(245,165,36,0.18)'
+      ctx.fillStyle = f.tone ? 'rgba(52,232,158,0.22)' : 'rgba(245,165,36,0.24)'
       ctx.beginPath()
-      ctx.arc(f.ex, f.ey, r * 4.2, 0, TAU)
+      ctx.arc(f.ex, f.ey, r * 4.4, 0, TAU)
       ctx.fill()
       ctx.fillStyle = tone
       ctx.beginPath()
@@ -249,11 +249,11 @@ export function TorusSwarm({ torus }) {
       ctx.arc(f.ex, f.ey, r * 0.42, 0, TAU)
       ctx.fill()
       // expanding ring while the flash fades
-      const ring = (1 - f.flash) * 13
+      const ring = (1 - f.flash) * 15
       ctx.strokeStyle = f.tone
-        ? `rgba(52,232,158,${(0.55 * f.flash).toFixed(2)})`
-        : `rgba(245,165,36,${(0.6 * f.flash).toFixed(2)})`
-      ctx.lineWidth = 0.8
+        ? `rgba(52,232,158,${(0.7 * f.flash).toFixed(2)})`
+        : `rgba(245,165,36,${(0.75 * f.flash).toFixed(2)})`
+      ctx.lineWidth = 1
       ctx.beginPath()
       ctx.arc(f.ex, f.ey, ring + 2.5, 0, TAU)
       ctx.stroke()
@@ -276,8 +276,8 @@ export function TorusSwarm({ torus }) {
 
       // connector + ring around the tracked node
       ctx.save()
-      ctx.strokeStyle = 'rgba(226,236,255,0.42)'
-      ctx.lineWidth = 1
+      ctx.strokeStyle = 'rgba(226,236,255,0.62)'
+      ctx.lineWidth = 1.2
       ctx.setLineDash([2, 2])
       ctx.beginPath()
       ctx.moveTo(tracked.ex, tracked.ey)
@@ -285,9 +285,10 @@ export function TorusSwarm({ torus }) {
       ctx.stroke()
       ctx.setLineDash([])
       const ta = 0.5 + 0.5 * Math.sin(t * 4)
-      ctx.strokeStyle = `rgba(255,255,255,${(0.3 + ta * 0.45).toFixed(2)})`
+      ctx.strokeStyle = `rgba(255,255,255,${(0.4 + ta * 0.5).toFixed(2)})`
+      ctx.lineWidth = 1.3
       ctx.beginPath()
-      ctx.arc(tracked.ex, tracked.ey, 4 + ta * 2, 0, TAU)
+      ctx.arc(tracked.ex, tracked.ey, 4.5 + ta * 2.2, 0, TAU)
       ctx.stroke()
       ctx.restore()
     }
@@ -328,6 +329,8 @@ export function SignalOverlay({ scores }) {
         if (canvas && torus && rows.length) {
           const cr = canvas.getBoundingClientRect()
           const tr = torus.getBoundingClientRect()
+          // the canvas draws in logical px; rects are in screen px when the page is auto-scaled
+          const k = cr.width / Math.max(1, canvas.clientWidth || cr.width)
 
           // target the row with the biggest score change
           let bestIdx = Math.floor(Math.random() * rows.length)
@@ -346,10 +349,10 @@ export function SignalOverlay({ scores }) {
             const row = rows[rowIdx]
             if (!row) return
             const rr = row.getBoundingClientRect()
-            const x1 = rr.left - cr.left - 6
-            const y1 = rr.top - cr.top + rr.height / 2
-            const x0 = tr.left - cr.left + tr.width * (0.62 + Math.random() * 0.16)
-            const y0 = tr.top - cr.top + tr.height * (0.34 + Math.random() * 0.32)
+            const x1 = (rr.left - cr.left) / k - 6
+            const y1 = (rr.top - cr.top) / k + rr.height / k / 2
+            const x0 = (tr.left - cr.left) / k + (tr.width / k) * (0.62 + Math.random() * 0.16)
+            const y0 = (tr.top - cr.top) / k + (tr.height / k) * (0.34 + Math.random() * 0.32)
             const dx = x1 - x0
             const scoreRow = scores[rowIdx]
             st.signals.push({

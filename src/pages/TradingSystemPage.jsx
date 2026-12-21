@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { LogOut } from 'lucide-react'
 import { QuantLab, FeedPill } from '../components/trading/QuantLab'
 import { FuturesView } from '../components/trading/FuturesView'
@@ -638,6 +638,38 @@ function Waiting({ feed }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Viewport fit                                                        */
+/* ------------------------------------------------------------------ */
+
+// Layout breakpoints shared with trading.css: below 1101 px wide or 681 px
+// tall the page scrolls; above that it fits the screen. On big monitors
+// (over 1600 x 900) the whole dashboard is scaled up so text and visuals stay
+// readable instead of shrinking in a corner.
+const FIT_MIN_W = 1101
+const FIT_MIN_H = 681
+const FIT_W = 1600
+const FIT_H = 900
+const FIT_MAX = 2.4
+
+function getFitScale() {
+  const w = window.innerWidth
+  const h = window.innerHeight
+  if (w < FIT_MIN_W || h < FIT_MIN_H) return 1
+  return Math.min(FIT_MAX, Math.max(1, Math.min(w / FIT_W, h / FIT_H)))
+}
+
+function useFitScale() {
+  const [scale, setScale] = useState(getFitScale)
+  useEffect(() => {
+    const onResize = () => setScale(getFitScale())
+    window.addEventListener('resize', onResize)
+    onResize()
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  return scale
+}
+
+/* ------------------------------------------------------------------ */
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -645,6 +677,7 @@ export function TradingSystemPage() {
   const { desk, lab, feed, newsSignals } = useLiveMarket()
   const [view, setView] = useState('desk')
   const [newsCoin, setNewsCoin] = useState(null)
+  const scale = useFitScale()
   // Momentum ladder + the live RSS news read (news weight: 0-25%, set by read strength).
   const scores = useMemo(() => blendScores(desk?.scores, newsSignals), [desk?.scores, newsSignals])
 
@@ -695,21 +728,26 @@ export function TradingSystemPage() {
 
   return (
     <div className="ts-shell">
-      <Header desk={desk} feed={feed} onLogout={onLogout} view={view} onView={setView} />
-      <MarketTicker items={desk ? desk.ticker : []} />
+      <div
+        className="ts-frame"
+        style={scale > 1 ? { width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})` } : undefined}
+      >
+        <Header desk={desk} feed={feed} onLogout={onLogout} view={view} onView={setView} />
+        <MarketTicker items={desk ? desk.ticker : []} />
 
-      {body}
+        {body}
 
-      <FooterTicker />
+        <FooterTicker />
 
-      {/* signal curves from the torus to the Signal Ladder rows when real scores change */}
-      {view === 'desk' && desk && <SignalOverlay scores={scores} />}
+        {/* signal curves from the torus to the Signal Ladder rows when real scores change */}
+        {view === 'desk' && desk && <SignalOverlay scores={scores} />}
 
-      <NewsDrivers
-        coin={newsCoin}
-        news={newsCoin ? newsSignals?.symbols?.[newsCoin] : null}
-        onClose={() => setNewsCoin(null)}
-      />
+        <NewsDrivers
+          coin={newsCoin}
+          news={newsCoin ? newsSignals?.symbols?.[newsCoin] : null}
+          onClose={() => setNewsCoin(null)}
+        />
+      </div>
     </div>
   )
 }

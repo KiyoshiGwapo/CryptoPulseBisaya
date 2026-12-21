@@ -16,7 +16,7 @@ const COL = {
   cyan: '#4aa3ff',
   teal: '#5eead4',
   white: '#e8eef7',
-  grid: 'rgba(255,255,255,0.045)',
+  grid: 'rgba(255,255,255,0.08)',
 }
 
 /* ---------- shared canvas hook ---------- */
@@ -36,16 +36,20 @@ export function useCanvas(draw, { maxDpr = 2 } = {}) {
     let w = 0
     let h = 0
     let dpr = 1
+    let k = 1 // CSS scale of the frame (1 when no auto-fit zoom is applied)
     let ready = false
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
       if (rect.width < 2 || rect.height < 2) return
       dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
-      w = rect.width
-      h = rect.height
-      const pw = Math.round(w * dpr)
-      const ph = Math.round(h * dpr)
+      // Draw in logical (CSS) pixels so lines and labels scale with the page,
+      // but keep the backing store at full screen resolution so they stay sharp.
+      w = canvas.clientWidth || rect.width
+      h = canvas.clientHeight || rect.height
+      k = rect.width / w
+      const pw = Math.round(w * k * dpr)
+      const ph = Math.round(h * k * dpr)
       if (canvas.width !== pw || canvas.height !== ph) {
         canvas.width = pw
         canvas.height = ph
@@ -62,7 +66,7 @@ export function useCanvas(draw, { maxDpr = 2 } = {}) {
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
       last = now
       if (ready) {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0)
         ctx.clearRect(0, 0, w, h)
         ctx.save()
         drawRef.current(ctx, w, h, now / 1000, dt)
@@ -100,21 +104,21 @@ function roundRect(ctx, x, y, w, h, r) {
 
 function drawTag(ctx, w, h, y, text, bg, fg) {
   ctx.save()
-  ctx.font = '700 9px "JetBrains Mono", ui-monospace, monospace'
+  ctx.font = '700 10px "JetBrains Mono", ui-monospace, monospace'
   const tw = ctx.measureText(text).width
-  const bw = tw + 10
-  const bh = 14
+  const bw = tw + 12
+  const bh = 16
   const x = Math.max(0, w - bw - 1)
   const yy = clamp(y - bh / 2, 1, Math.max(1, h - bh - 1))
   ctx.shadowColor = bg
-  ctx.shadowBlur = 10
+  ctx.shadowBlur = 12
   ctx.fillStyle = bg
   roundRect(ctx, x, yy, bw, bh, 2)
   ctx.fill()
   ctx.shadowBlur = 0
   ctx.fillStyle = fg
   ctx.textBaseline = 'middle'
-  ctx.fillText(text, x + 5, yy + bh / 2 + 0.6)
+  ctx.fillText(text, x + 6, yy + bh / 2 + 0.6)
   ctx.restore()
 }
 
@@ -198,9 +202,9 @@ export function EdgeOscillatorChart({ edge }) {
 
     // zero lines
     ctx.save()
-    ctx.strokeStyle = 'rgba(52,232,158,0.34)'
+    ctx.strokeStyle = 'rgba(52,232,158,0.55)'
     ctx.setLineDash([3, 3])
-    ctx.lineWidth = 1
+    ctx.lineWidth = 1.2
     for (const y of [yRaw(0), yCrowd(0)]) {
       ctx.beginPath()
       ctx.moveTo(0, y)
@@ -211,9 +215,9 @@ export function EdgeOscillatorChart({ edge }) {
 
     if (n < 2) return
     // lines: Kalman trend (white), microprice edge (amber), flow imbalance (red)
-    strokeSeries(ctx, st.hist.map((p, i) => [X(i), yRaw(p.book)]), COL.white, 1.1, 4)
-    strokeSeries(ctx, st.hist.map((p, i) => [X(i), yRaw(p.raw)]), COL.amber, 1.5, 8)
-    strokeSeries(ctx, st.hist.map((p, i) => [X(i), yCrowd(p.crowd)]), COL.red, 1.1, 6)
+    strokeSeries(ctx, st.hist.map((p, i) => [X(i), yRaw(p.book)]), COL.white, 1.5, 6)
+    strokeSeries(ctx, st.hist.map((p, i) => [X(i), yRaw(p.raw)]), COL.amber, 2.1, 12)
+    strokeSeries(ctx, st.hist.map((p, i) => [X(i), yCrowd(p.crowd)]), COL.red, 1.5, 8)
 
     // dots where the flow is strongly one-sided
     ctx.save()
@@ -222,10 +226,10 @@ export function EdgeOscillatorChart({ edge }) {
       if (Math.abs(p.crowd) < 0.5) continue
       const color = p.crowd > 0 ? COL.green : COL.red
       ctx.beginPath()
-      ctx.arc(X(i), yCrowd(p.crowd), 1.9, 0, Math.PI * 2)
+      ctx.arc(X(i), yCrowd(p.crowd), 2.3, 0, Math.PI * 2)
       ctx.fillStyle = color
       ctx.shadowColor = color
-      ctx.shadowBlur = 6
+      ctx.shadowBlur = 8
       ctx.fill()
     }
     ctx.restore()
@@ -233,18 +237,18 @@ export function EdgeOscillatorChart({ edge }) {
     // newest point pulse
     const lastX = X(n - 1)
     const lastY = yRaw(st.hist[n - 1].raw)
-    const pulse = 3 + ((Math.sin(t * 5) + 1) / 2) * 3
+    const pulse = 3.5 + ((Math.sin(t * 5) + 1) / 2) * 3.5
     ctx.save()
-    ctx.strokeStyle = 'rgba(245,165,36,0.45)'
-    ctx.lineWidth = 1
+    ctx.strokeStyle = 'rgba(245,165,36,0.7)'
+    ctx.lineWidth = 1.4
     ctx.beginPath()
     ctx.arc(lastX, lastY, pulse + 2, 0, Math.PI * 2)
     ctx.stroke()
     ctx.fillStyle = '#fff6dd'
     ctx.shadowColor = COL.amber
-    ctx.shadowBlur = 10
+    ctx.shadowBlur = 14
     ctx.beginPath()
-    ctx.arc(lastX, lastY, 2, 0, Math.PI * 2)
+    ctx.arc(lastX, lastY, 2.6, 0, Math.PI * 2)
     ctx.fill()
     ctx.restore()
   }
@@ -307,15 +311,15 @@ export function MonteCarloFanChart({ exit }) {
 
     // barrier lines
     ctx.save()
-    ctx.setLineDash([4, 3])
-    ctx.lineWidth = 1
+    ctx.setLineDash([5, 4])
+    ctx.lineWidth = 1.4
     for (const [v, color] of [
       [st.barrier, COL.green],
       [0, COL.amber],
       [-st.barrier, COL.red],
     ]) {
       ctx.strokeStyle = color
-      ctx.globalAlpha = 0.55
+      ctx.globalAlpha = 0.85
       const y = Y(v)
       ctx.beginPath()
       ctx.moveTo(padX, y)
@@ -337,11 +341,11 @@ export function MonteCarloFanChart({ exit }) {
         else ctx.lineTo(x, y)
       }
       ctx.strokeStyle = path.color
-      ctx.globalAlpha = 0.12 * fade
-      ctx.lineWidth = 2.8
+      ctx.globalAlpha = 0.2 * fade
+      ctx.lineWidth = 3.6
       ctx.stroke()
-      ctx.globalAlpha = 0.52 * fade
-      ctx.lineWidth = 0.8
+      ctx.globalAlpha = 0.74 * fade
+      ctx.lineWidth = 1.15
       ctx.stroke()
     }
 
@@ -352,25 +356,25 @@ export function MonteCarloFanChart({ exit }) {
       ctx.globalAlpha = 0.95 * fade
       ctx.fillStyle = path.color
       ctx.beginPath()
-      ctx.arc(X(0.02 + 0.96 * (headIdx / (steps - 1))), Y(path.pts[headIdx]), 1.5, 0, Math.PI * 2)
+      ctx.arc(X(0.02 + 0.96 * (headIdx / (steps - 1))), Y(path.pts[headIdx]), 2, 0, Math.PI * 2)
       ctx.fill()
     }
 
     // start anchor pulse
     const sx = X(0.02)
     const sy = Y(0)
-    const pulse = 2 + ((Math.sin(t * 4) + 1) / 2) * 2.2
+    const pulse = 2.5 + ((Math.sin(t * 4) + 1) / 2) * 2.6
     ctx.globalAlpha = fade
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)'
-    ctx.lineWidth = 1
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'
+    ctx.lineWidth = 1.3
     ctx.beginPath()
     ctx.arc(sx, sy, pulse + 2, 0, Math.PI * 2)
     ctx.stroke()
     ctx.fillStyle = '#ffffff'
     ctx.shadowColor = COL.green
-    ctx.shadowBlur = 10
+    ctx.shadowBlur = 14
     ctx.beginPath()
-    ctx.arc(sx, sy, 2.2, 0, Math.PI * 2)
+    ctx.arc(sx, sy, 2.7, 0, Math.PI * 2)
     ctx.fill()
     ctx.restore()
   }
@@ -419,7 +423,7 @@ export function QuantMetricsChart({ quant }) {
     ctx.save()
     const bars = 40
     const bw = chartW / bars
-    ctx.fillStyle = 'rgba(74,163,255,0.11)'
+    ctx.fillStyle = 'rgba(74,163,255,0.17)'
     for (let b = 0; b < bars; b++) {
       const priceAt = st.lo + ((b + 0.5) / bars) * (st.hi - st.lo)
       const z = (priceAt - lastClose) / sigma
@@ -430,7 +434,7 @@ export function QuantMetricsChart({ quant }) {
 
     // candles
     ctx.save()
-    const bodyW = Math.max(2, Math.min(7, step * 0.55))
+    const bodyW = Math.max(2, Math.min(8, step * 0.6))
     for (let i = 0; i < n; i++) {
       const c = candles[i]
       const x = X(i)
@@ -441,15 +445,15 @@ export function QuantMetricsChart({ quant }) {
       const up = c.c >= c.o
       const color = up ? COL.green : COL.red
       ctx.strokeStyle = color
-      ctx.globalAlpha = 0.7
-      ctx.lineWidth = 1
+      ctx.globalAlpha = 0.9
+      ctx.lineWidth = 1.2
       ctx.beginPath()
       ctx.moveTo(x, yH)
       ctx.lineTo(x, yL)
       ctx.stroke()
-      ctx.globalAlpha = 0.92
+      ctx.globalAlpha = 1
       ctx.fillStyle = color
-      ctx.fillRect(x - bodyW / 2, Math.min(yO, yC), bodyW, Math.max(1.4, Math.abs(yC - yO)))
+      ctx.fillRect(x - bodyW / 2, Math.min(yO, yC), bodyW, Math.max(1.6, Math.abs(yC - yO)))
     }
     ctx.restore()
 
@@ -465,15 +469,15 @@ export function QuantMetricsChart({ quant }) {
       }
       return out
     }
-    strokeSeries(ctx, ema(8).map((v, i) => [X(i), Y(v)]), COL.amber, 1.3, 6)
-    strokeSeries(ctx, ema(21).map((v, i) => [X(i), Y(v)]), COL.teal, 1.1, 5)
+    strokeSeries(ctx, ema(8).map((v, i) => [X(i), Y(v)]), COL.amber, 1.8, 8)
+    strokeSeries(ctx, ema(21).map((v, i) => [X(i), Y(v)]), COL.teal, 1.5, 7)
 
     // last price dashed line + tag
     const ly = Y(lastClose)
     ctx.save()
-    ctx.strokeStyle = 'rgba(255,59,92,0.5)'
+    ctx.strokeStyle = 'rgba(255,59,92,0.75)'
     ctx.setLineDash([3, 3])
-    ctx.lineWidth = 1
+    ctx.lineWidth = 1.2
     ctx.beginPath()
     ctx.moveTo(padL, ly)
     ctx.lineTo(padL + chartW, ly)
@@ -481,18 +485,18 @@ export function QuantMetricsChart({ quant }) {
     ctx.restore()
 
     const lx = X(n - 1)
-    const pulse = 2 + ((Math.sin(t * 5) + 1) / 2) * 2.4
+    const pulse = 2.5 + ((Math.sin(t * 5) + 1) / 2) * 2.8
     ctx.save()
-    ctx.strokeStyle = 'rgba(255,59,92,0.5)'
-    ctx.lineWidth = 1
+    ctx.strokeStyle = 'rgba(255,59,92,0.75)'
+    ctx.lineWidth = 1.3
     ctx.beginPath()
     ctx.arc(lx, ly, pulse + 2, 0, Math.PI * 2)
     ctx.stroke()
     ctx.fillStyle = '#ffe1e6'
     ctx.shadowColor = COL.red
-    ctx.shadowBlur = 10
+    ctx.shadowBlur = 14
     ctx.beginPath()
-    ctx.arc(lx, ly, 2, 0, Math.PI * 2)
+    ctx.arc(lx, ly, 2.6, 0, Math.PI * 2)
     ctx.fill()
     ctx.restore()
 
@@ -553,14 +557,14 @@ export function TradeTapeChart({ tape }) {
     ctx.lineTo(X(0), h - padB)
     ctx.closePath()
     const grad = ctx.createLinearGradient(0, padT, 0, h)
-    grad.addColorStop(0, 'rgba(52,232,158,0.24)')
+    grad.addColorStop(0, 'rgba(52,232,158,0.32)')
     grad.addColorStop(1, 'rgba(52,232,158,0)')
     ctx.fillStyle = grad
     ctx.fill()
     ctx.restore()
 
     // glowing line
-    strokeSeries(ctx, st.hist.map((p, i) => [X(i), Y(p.px)]), COL.green, 1.7, 12)
+    strokeSeries(ctx, st.hist.map((p, i) => [X(i), Y(p.px)]), COL.green, 2.2, 14)
 
     // trade dots
     ctx.save()
@@ -568,10 +572,10 @@ export function TradeTapeChart({ tape }) {
       const p = st.hist[i]
       const color = p.side === 'BUY' ? COL.green : COL.red
       ctx.beginPath()
-      ctx.arc(X(i), Y(p.px), i === n - 1 ? 2.6 : 1.7, 0, Math.PI * 2)
+      ctx.arc(X(i), Y(p.px), i === n - 1 ? 3 : 2, 0, Math.PI * 2)
       ctx.fillStyle = color
       ctx.shadowColor = color
-      ctx.shadowBlur = i === n - 1 ? 10 : 4
+      ctx.shadowBlur = i === n - 1 ? 12 : 6
       ctx.fill()
     }
     ctx.restore()
@@ -579,10 +583,10 @@ export function TradeTapeChart({ tape }) {
     // newest pulse + green price tag
     const lx = X(n - 1)
     const ly = Y(st.hist[n - 1].px)
-    const pulse = 2 + ((Math.sin(t * 5) + 1) / 2) * 2.6
+    const pulse = 2.5 + ((Math.sin(t * 5) + 1) / 2) * 3
     ctx.save()
-    ctx.strokeStyle = 'rgba(52,232,158,0.5)'
-    ctx.lineWidth = 1
+    ctx.strokeStyle = 'rgba(52,232,158,0.75)'
+    ctx.lineWidth = 1.3
     ctx.beginPath()
     ctx.arc(lx, ly, pulse + 2, 0, Math.PI * 2)
     ctx.stroke()
@@ -641,7 +645,7 @@ export function MatchRiverChart({ river }) {
       ctx.lineTo(w, y)
       ctx.stroke()
     }
-    ctx.strokeStyle = 'rgba(74,163,255,0.22)'
+    ctx.strokeStyle = 'rgba(74,163,255,0.35)'
     ctx.beginPath()
     ctx.moveTo(0, h - padB + 0.5)
     ctx.lineTo(w, h - padB + 0.5)
@@ -660,8 +664,8 @@ export function MatchRiverChart({ river }) {
 
       ctx.save()
       const grad = ctx.createLinearGradient(0, baseY, 0, baseY - barH)
-      grad.addColorStop(0, '#0c1a2e')
-      grad.addColorStop(1, '#1d3d68')
+      grad.addColorStop(0, '#0f2542')
+      grad.addColorStop(1, '#2a5f9e')
       ctx.fillStyle = grad
       let y = baseY
       ctx.fillRect(x, y - restH, barW, restH)
@@ -672,8 +676,8 @@ export function MatchRiverChart({ river }) {
       ctx.fillStyle = '#f5a524'
       ctx.fillRect(x, y - amberH, barW, amberH)
       y -= amberH
-      ctx.shadowColor = 'rgba(232,241,255,0.65)'
-      ctx.shadowBlur = 6
+      ctx.shadowColor = 'rgba(232,241,255,0.8)'
+      ctx.shadowBlur = 8
       ctx.fillStyle = '#e8f1ff'
       ctx.fillRect(x, y - tipH, barW, tipH)
       ctx.restore()
@@ -684,10 +688,10 @@ export function MatchRiverChart({ river }) {
       const b = st.cur[n - 1]
       const x = padX + (n - 1) * slot + (slot - barW) / 2
       const barH = (clamp(b.h, 0, 100) / 100) * maxH
-      const a = 0.18 + ((Math.sin(t * 3) + 1) / 2) * 0.22
+      const a = 0.25 + ((Math.sin(t * 3) + 1) / 2) * 0.3
       ctx.save()
       ctx.strokeStyle = `rgba(245,165,36,${a.toFixed(3)})`
-      ctx.lineWidth = 1
+      ctx.lineWidth = 1.3
       ctx.strokeRect(x - 0.5, baseY - barH - 0.5, barW + 1, barH + 1)
       ctx.restore()
     }
