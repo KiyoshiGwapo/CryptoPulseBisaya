@@ -64,7 +64,7 @@ export function NewsPage({ market, status, stream, refresh, refreshing, watchlis
       if (source !== 'all' && n.source !== source) return false
       if (asset !== 'all' && !(n.assets || n.tags || []).includes(asset)) return false
       if (high && !(n.impact ?? HIGH_IMPACT.test(n.title))) return false
-      if (mine && !(n.tags || []).some((t) => watchlist.includes(t))) return false
+      if (mine && ![...(n.assets || []), ...(n.tags || [])].some((t) => watchlist.includes(t))) return false
       if (cat !== 'all' && normCat(n) !== cat) return false
       if (sent !== 'all' && n.sentiment !== sent) return false
       if (q) {
@@ -147,7 +147,7 @@ export function NewsPage({ market, status, stream, refresh, refreshing, watchlis
                 onClick={() => setMine((v) => !v)}
                 className={`rounded-full border px-3 py-1 text-[11.5px] font-medium transition ${mine ? 'border-glow/40 bg-glow/15 text-glow' : 'border-white/[0.08] bg-white/[0.02] text-slate-400 hover:text-white'}`}
               >
-                {mine ? 'My assets' : 'All assets'}
+                {mine ? '★ My watchlist' : 'All assets'}
               </button>
               <select
                 value={asset}

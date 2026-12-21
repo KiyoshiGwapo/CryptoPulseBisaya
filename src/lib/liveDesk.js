@@ -71,6 +71,8 @@ export function createLiveDesk() {
   let tape = []
   let tapeSeq = 0
   let bigPrints = []
+  let bigPrints100 = [] // every trade >= $100,000 across all coins, for the big prints strip
+  let feedVenue = 'COINBASE'
   const series = { bars: [], spreadBps: [], tickVol: [], strip: [], perThirty: [] }
   let lastRegime = null
   let regimeCandidate = null
@@ -113,6 +115,9 @@ export function createLiveDesk() {
     if (notional >= BIG_PRINT_USD) {
       const side = t.side > 0 ? 'BUY' : 'SELL'
       bigPrints = [{ id: `p${t.t}-${sym}-${bigPrints.length}`, sym, side, size: t.size, price: t.price, notional, t: t.t }, ...bigPrints].slice(0, 6)
+      if (notional >= 100000) {
+        bigPrints100 = [{ id: `b${t.t}-${sym}-${bigPrints100.length}`, sym, venue: feedVenue, side, size: t.size, price: t.price, notional, t: t.t }, ...bigPrints100].slice(0, 12)
+      }
       addEvent(t.t, 'PRINT', t.side > 0 ? 'green' : 'red', `${sym}-USD`, [
         { t: `${side} ${sizeFmt(t.size)} ${sym} @ ${priceFmt(sym, t.price)} · ` },
         { t: `$${Math.round(notional).toLocaleString('en-US')}`, c: t.side > 0 ? 'green' : 'red' },
@@ -124,6 +129,7 @@ export function createLiveDesk() {
   }
 
   function onFeedState(st, now = Date.now()) {
+    if (st.provider) feedVenue = st.provider
     if (st.state === 'live') addEvent(now, 'FEED', 'cyan', st.provider || '—', [{ t: 'CONNECTED · READ-ONLY PUBLIC FEED' }])
     else if (st.state === 'off') addEvent(now, 'FEED', 'red', '—', [{ t: 'FEED OFFLINE · RETRYING', c: 'red' }])
     if (st.state !== 'live') for (const c of Object.values(coins)) c.book = null // never tick on a stale book
@@ -474,6 +480,7 @@ export function createLiveDesk() {
         regimeTone: lab1 ? ['green', 'amber', 'red'][lab1.hmm.guess] : '',
       },
       ticker,
+      bigPrints: bigPrints100.slice(),
       market: {
         price: mid,
         change24,

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useMarketData } from './hooks/useMarketData'
 import { useRoute, navigate, ROUTES } from './lib/router'
 import { isAuthed } from './lib/auth'
 import { Header } from './components/Header'
 import { CoinDrawer } from './components/CoinDrawer'
 import { Footer } from './components/Footer'
+import { AlertWatcher } from './components/AlertWatcher'
 import { OverviewPage } from './pages/OverviewPage'
 import { MarketsPage } from './pages/MarketsPage'
 import { CryptoPage } from './pages/CryptoPage'
@@ -15,22 +16,7 @@ import { NewsPage } from './pages/NewsPage'
 import { CalendarPage } from './pages/CalendarPage'
 import { LoginPage } from './pages/LoginPage'
 import { TradingSystemPage } from './pages/TradingSystemPage'
-
-const STORAGE_KEY = 'cpb:watchlist:v1'
-const DEFAULT_WATCHLIST = ['BTC', 'ETH', 'SOL', 'ZEC', 'ADA', 'NEAR', 'SUI', 'ARB']
-
-function readWatchlist() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed) && parsed.every((s) => typeof s === 'string')) return parsed
-    }
-  } catch {
-    /* storage can be blocked; fall back to defaults */
-  }
-  return DEFAULT_WATCHLIST
-}
+import { getWatchlistSnapshot, subscribeWatchlist, toggleWatch } from './lib/watchlist'
 
 function RedirectToLogin() {
   useEffect(() => {
@@ -42,20 +28,8 @@ function RedirectToLogin() {
 /** Regular CryptoPulse pages: header, footer, live market data. */
 function Shell({ route }) {
   const { market, status, stream, refreshing, refresh } = useMarketData()
-  const [watchlist, setWatchlist] = useState(readWatchlist)
+  const watchlist = useSyncExternalStore(subscribeWatchlist, getWatchlistSnapshot)
   const [selected, setSelected] = useState(null)
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(watchlist))
-    } catch {
-      /* ignore quota / privacy-mode errors */
-    }
-  }, [watchlist])
-
-  const toggleWatch = useCallback((symbol) => {
-    setWatchlist((prev) => (prev.includes(symbol) ? prev.filter((s) => s !== symbol) : [...prev, symbol]))
-  }, [])
 
   const openCoin = useCallback((symbol) => setSelected(symbol), [])
   const closeCoin = useCallback(() => setSelected(null), [])
@@ -114,6 +88,7 @@ function Shell({ route }) {
       {drawerCoin && (
         <CoinDrawer
           coin={drawerCoin}
+          news={market.news || []}
           starred={watchlist.includes(drawerCoin.symbol)}
           onToggle={toggleWatch}
           onClose={closeCoin}
@@ -141,7 +116,16 @@ export default function App() {
     if (route === '/login' || route === '/trading') document.documentElement.removeAttribute('data-theme')
   }, [route])
 
-  if (route === '/login') return <LoginPage />
-  if (route === '/trading') return isAuthed() ? <TradingSystemPage /> : <RedirectToLogin />
-  return <Shell route={route} />
+  let page
+  if (route === '/login') page = <LoginPage />
+  else if (route === '/trading') page = isAuthed() ? <TradingSystemPage /> : <RedirectToLogin />
+  else page = <Shell route={route} />
+
+  return (
+    <>
+      {/* Price + funding alert checks run on every page while this tab is open */}
+      <AlertWatcher />
+      {page}
+    </>
+  )
 }

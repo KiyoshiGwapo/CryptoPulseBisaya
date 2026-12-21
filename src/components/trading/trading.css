@@ -2339,3 +2339,519 @@
 @media (max-height: 820px) and (min-height: 681px) and (min-width: 1101px) {
   .ts-score-news-btn { font-size: 6.5px; }
 }
+
+/* ================================================================== */
+/* Alerts button, panel help, big prints strip, TAKE, hit rate, paper  */
+/* summary (added 2026-12-21)                                          */
+/* ================================================================== */
+
+/* header alerts button */
+.ts-alert-btn {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 7px;
+  border: 1px solid rgba(74, 163, 255, 0.4);
+  border-radius: 2px;
+  background: rgba(74, 163, 255, 0.1);
+  color: #9fd0ff;
+  font: inherit;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.ts-alert-btn:hover,
+.ts-alert-btn:focus-visible {
+  background: rgba(74, 163, 255, 0.22);
+  border-color: rgba(74, 163, 255, 0.7);
+  color: #fff;
+  outline: none;
+}
+
+/* big prints strip (>= $100K, all coins, with the exchange) */
+.ts-bigprints {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 21px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--ts-line);
+  background: #080c15;
+  overflow: hidden;
+}
+.ts-bigprints-label {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid rgba(245, 165, 36, 0.45);
+  border-radius: 2px;
+  background: rgba(245, 165, 36, 0.12);
+  color: var(--ts-amber);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+.ts-bigprints-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ts-bp-item {
+  flex: none;
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+  color: var(--ts-dim);
+}
+.ts-bp-item b {
+  color: #fff;
+  font-weight: 600;
+}
+.ts-bp-empty {
+  min-width: 0;
+  color: var(--ts-mute);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* panel "?" help button */
+.ts-help-btn {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid rgba(74, 163, 255, 0.4);
+  border-radius: 50%;
+  background: rgba(74, 163, 255, 0.08);
+  color: #7cc0ff;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.ts-panel-head > .ts-badge + .ts-help-btn {
+  margin-left: 0;
+}
+.ts-help-btn:hover,
+.ts-help-btn:focus-visible {
+  background: rgba(74, 163, 255, 0.25);
+  border-color: var(--ts-cyan);
+  color: #fff;
+  outline: none;
+}
+
+/* hit rate button in the Signal Ladder head */
+.ts-hit-btn {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid rgba(245, 165, 36, 0.45);
+  border-radius: 2px;
+  background: rgba(245, 165, 36, 0.1);
+  color: var(--ts-amber);
+  font: inherit;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ts-hit-btn:hover,
+.ts-hit-btn:focus-visible {
+  background: rgba(245, 165, 36, 0.24);
+  color: #fff;
+  outline: none;
+}
+
+/* TAKE button on Signal Ladder rows */
+.ts-score-row {
+  grid-template-columns: 27px minmax(0, 1.25fr) minmax(0, 0.72fr) minmax(0, 0.85fr) 46px 42px 34px;
+}
+.ts-score-take {
+  height: 15px;
+  padding: 0 3px;
+  border: 1px solid var(--ts-line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ts-mute);
+  font: inherit;
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.ts-score-take.is-long {
+  border-color: rgba(52, 232, 158, 0.55);
+  background: rgba(52, 232, 158, 0.12);
+  color: var(--ts-green);
+}
+.ts-score-take.is-short {
+  border-color: rgba(255, 59, 92, 0.55);
+  background: rgba(255, 59, 92, 0.12);
+  color: #ff8094;
+}
+.ts-score-take:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ts-score-take:not(:disabled):hover,
+.ts-score-take:not(:disabled):focus-visible {
+  filter: brightness(1.25);
+  box-shadow: 0 0 10px rgba(74, 163, 255, 0.25);
+  outline: none;
+}
+
+/* small inline buttons (funding alert, clear history) */
+.ts-mini-btn {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid rgba(74, 163, 255, 0.4);
+  border-radius: 2px;
+  background: rgba(74, 163, 255, 0.1);
+  color: #9fd0ff;
+  font: inherit;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ts-mini-btn:hover,
+.ts-mini-btn:focus-visible {
+  background: rgba(74, 163, 255, 0.22);
+  border-color: var(--ts-cyan);
+  color: #fff;
+  outline: none;
+}
+
+/* pop dialogs: help + signal hit rate (rendered on document.body, own colours) */
+.ts-pop-modal {
+  --ts-green: #34e89e;
+  --ts-red: #ff3b5c;
+  --ts-amber: #f5a524;
+  --ts-cyan: #4aa3ff;
+  --ts-white: #e8eef7;
+  --ts-dim: #93a0b4;
+  --ts-mute: #6b788c;
+  --ts-line: #1b2433;
+  position: fixed;
+  inset: 0;
+  z-index: 125;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(4, 7, 12, 0.74);
+  backdrop-filter: blur(2px);
+  color: var(--ts-white);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.ts-pop-card {
+  width: min(560px, 100%);
+  max-height: min(84vh, 640px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #263248;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #131c2c, #0a0f19);
+  box-shadow: 0 0 0 1px rgba(74, 163, 255, 0.12), 0 24px 60px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+.ts-hist-card {
+  width: min(740px, 100%);
+}
+.ts-pop-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 10px 7px;
+  border-bottom: 1px solid rgba(27, 36, 51, 0.75);
+}
+.ts-pop-head .ts-badge {
+  margin-left: auto;
+}
+.ts-pop-close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--ts-line);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ts-dim);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.ts-pop-close:hover,
+.ts-pop-close:focus-visible {
+  color: #fff;
+  border-color: var(--ts-cyan);
+}
+.ts-pop-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 12px 12px;
+}
+.ts-help-text {
+  margin: 0;
+  color: #e8eef7;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.55;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ts-help-foot {
+  margin: 0;
+  padding-top: 5px;
+  border-top: 1px solid rgba(27, 36, 51, 0.75);
+  color: var(--ts-mute);
+  font-size: 8px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+}
+
+/* signal hit rate window */
+.ts-hist-sum {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ts-hist-sum > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid rgba(27, 36, 51, 0.8);
+  background: rgba(9, 14, 24, 0.7);
+}
+.ts-hist-big {
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+}
+.ts-hist-note {
+  color: var(--ts-mute);
+  font-size: 7.5px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+}
+.ts-hist-table {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-x: auto;
+}
+.ts-hist-row {
+  display: grid;
+  grid-template-columns: 1.5fr 0.6fr 0.9fr 0.9fr 1fr;
+  gap: 6px;
+  align-items: center;
+  min-width: 520px;
+  padding: 4px 5px;
+  border: 1px solid rgba(27, 36, 51, 0.7);
+  background: rgba(16, 23, 36, 0.72);
+  font-size: 9px;
+}
+.ts-hist-row--head {
+  padding-top: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ts-mute);
+  font-size: 7.5px;
+  letter-spacing: 0.1em;
+}
+.ts-hist-row em {
+  font-style: normal;
+  color: var(--ts-mute);
+  font-size: 8px;
+}
+.ts-hist-name {
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ts-hist-empty {
+  margin: 0;
+  padding: 10px 0;
+  color: var(--ts-dim);
+  font-size: 8.5px;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+}
+.ts-hist-clear {
+  align-self: flex-start;
+}
+
+/* paper trading: daily equity curve, win rate, signal prefill */
+.ts-pos-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+  gap: 8px;
+}
+.ts-pos-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 7px;
+  border: 1px solid var(--ts-line);
+  border-radius: 2px;
+  background: rgba(8, 12, 20, 0.6);
+}
+.ts-pos-stat-big {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.ts-pos-stat-note {
+  color: var(--ts-dim);
+  font-size: 8px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+}
+.ts-pos-curve {
+  position: relative;
+  height: 42px;
+  min-height: 42px;
+}
+.ts-pos-curve > .ts-fill {
+  position: absolute;
+  inset: 0;
+}
+.ts-pos-sig {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 1px solid rgba(74, 163, 255, 0.35);
+  border-radius: 2px;
+  background: rgba(74, 163, 255, 0.08);
+  color: #bfe0ff;
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+}
+
+@media (max-height: 820px) and (min-height: 681px) and (min-width: 1101px) {
+  .ts-bigprints {
+    height: 18px;
+  }
+  .ts-bp-item,
+  .ts-bigprints-label {
+    font-size: 7.5px;
+  }
+  .ts-hit-btn {
+    font-size: 7px;
+  }
+  .ts-score-take {
+    height: 14px;
+    font-size: 6.5px;
+  }
+}
+
+@media (max-width: 700px) {
+  .ts-pos-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ts-hist-sum {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ts-alert-btn {
+    font-size: 7.5px;
+    padding: 4px 5px;
+  }
+}
+
+/* Header fit on narrow and short desktops: drop the long tab text, the ALERTS
+   word and the low-value keys so every header stat stays visible. */
+.ts-alert-btn {
+  gap: 3px;
+}
+.ts-alert-count {
+  padding: 0 3px;
+  border-radius: 6px;
+  background: var(--ts-amber);
+  color: #081018;
+  font-size: 7.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+@media (max-width: 1500px) {
+  .ts-head {
+    gap: 8px;
+  }
+  .ts-head-stats {
+    gap: 10px;
+  }
+  .ts-tab-extra,
+  .ts-brand-sub .ts-mute,
+  .ts-alert-label {
+    display: none;
+  }
+}
+
+@media (min-width: 1101px) and (max-width: 1180px) {
+  .ts-clock {
+    display: none;
+  }
+}
+
+/* lowest fitted desktop sizes (e.g. 1101 x 681): keep the wallet panel inside its body */
+@media (max-height: 760px) and (min-height: 681px) and (min-width: 1101px) {
+  .ts-a-wallet .ts-wallet-pnl {
+    line-height: 1.05;
+  }
+  .ts-a-wallet .ts-wallet-sub {
+    margin-top: 2px;
+  }
+  .ts-a-wallet .ts-wallet-stats {
+    gap: 3px;
+    margin-top: 2px;
+    padding-top: 2px;
+  }
+  .ts-a-wallet .ts-matrix {
+    margin-top: 2px;
+    padding-top: 2px;
+  }
+  .ts-a-wallet .ts-matrix-title {
+    margin-bottom: 1px;
+    line-height: 1.1;
+  }
+}

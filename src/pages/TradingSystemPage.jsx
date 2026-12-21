@@ -1,9 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
-import { LogOut } from 'lucide-react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { Bell, LogOut } from 'lucide-react'
 import { QuantLab, FeedPill } from '../components/trading/QuantLab'
 import { FuturesView } from '../components/trading/FuturesView'
 import { Panel } from '../components/trading/Panel'
 import { Flash, useFlash } from '../components/trading/Flash'
+import { BigPrintsStrip } from '../components/trading/BigPrintsStrip'
+import { SignalHistory } from '../components/trading/SignalHistory'
+import { AlertsModal } from '../components/AlertsModal'
+import { getAlertSnapshot, subscribeAlerts } from '../lib/alerts'
+import { clearSignalHistory, evaluateSignalHistory, readSignalHistory, recordSignalSnapshot } from '../lib/signalHistory'
 import { useLiveMarket } from '../hooks/useLiveMarket'
 import {
   EdgeOscillatorChart,
@@ -148,11 +153,11 @@ function MiniBox({ title, extra, children }) {
 
 const VIEWS = [
   { id: 'desk', label: 'DESK' },
-  { id: 'futures', label: 'FUTURES · MEXC / BITUNIX' },
-  { id: 'lab', label: 'QUANT LAB · 10 MODELS' },
+  { id: 'futures', label: 'FUTURES', extra: ' · MEXC / BITUNIX' },
+  { id: 'lab', label: 'QUANT LAB', extra: ' · 10 MODELS' },
 ]
 
-function Header({ desk, feed, onLogout, view, onView }) {
+function Header({ desk, feed, onLogout, view, onView, onAlerts, alertCount = 0 }) {
   const h = desk?.header
   const stats = h
     ? [
@@ -188,6 +193,7 @@ function Header({ desk, feed, onLogout, view, onView }) {
             onClick={() => onView(v.id)}
           >
             {v.label}
+            {v.extra && <span className="ts-tab-extra">{v.extra}</span>}
           </button>
         ))}
       </div>
@@ -204,6 +210,12 @@ function Header({ desk, feed, onLogout, view, onView }) {
           <span className="ts-clock-time">{desk ? `${desk.clock} UTC` : '—'}</span>
         </div>
       </div>
+
+      <button type="button" className="ts-alert-btn" onClick={onAlerts} title="Price and funding alerts" aria-label="Price and funding alerts">
+        <Bell size={10} />
+        <span className="ts-alert-label">ALERTS</span>
+        {alertCount > 0 && <span className="ts-alert-count">{alertCount}</span>}
+      </button>
 
       <button type="button" className="ts-logout" onClick={onLogout} title="Log out of Trading System">
         <LogOut size={10} style={{ display: 'inline', verticalAlign: '-1px', marginRight: 3 }} />
@@ -262,7 +274,15 @@ function MatrixRow({ row, r, selected }) {
 function MarketPanel({ market }) {
   const m = market
   return (
-    <Panel title="BTC-USD" subtitle="SPOT · 24 H" badge="LIVE">
+    <Panel
+      title="BTC-USD"
+      subtitle="SPOT · 24 H"
+      badge="LIVE"
+      help={[
+        'This is the live BTC-USD price on Coinbase. The 24H HIGH, LOW and VOL come from the exchange 24-hour stats.',
+        'The move matrix shows how far BTC, ETH, SOL and XRP moved in basis points over 10 seconds to 10 minutes. One basis point is 0.01%. Green means up, red means down, and the outlined cell is the biggest move in that row.',
+      ]}
+    >
       <div className="ts-row">
         <span className="ts-kv-label">LAST MID</span>
         <span className="ts-tiny ts-mute">SESSION {m.sessionTrades.toLocaleString('en-US')} TRADES</span>
@@ -312,6 +332,10 @@ function EdgePanel({ edge }) {
       subtitle="MICROPRICE · KALMAN TREND · FLOW (BTC)"
       badge="LIVE"
       badgeTone="green"
+      help={[
+        'Edge compares the microprice with the mid price in basis points. The microprice weights the bid and the ask by their size, so it leans toward the side with more pressure.',
+        'KALMAN TREND is the gap between price and its filtered fair value. FLOW 10S is recent buying minus selling. Positive values lean bullish, negative values lean bearish.',
+      ]}
       right={<Flash value={+edge.raw.toFixed(4)} className={`ts-tiny ts-${microTone}`}>{fmtBps(edge.raw, 3)}</Flash>}
     >
       <div className="ts-chart-row">
@@ -336,6 +360,10 @@ function ExitPanel({ exit }) {
       subtitle={`MONTE CARLO · 60 S · ±${exit.barrier} BPS BARRIERS`}
       badge="LIVE σ"
       badgeTone="amber"
+      help={[
+        'This simulation draws many 60-second BTC paths from live volatility. It shows the chance price touches the barrier above or below before 60 seconds pass.',
+        'σ 60 S is the expected 60-second move in basis points. A higher number means a more volatile market and a wider spread of paths.',
+      ]}
       right={<Flash value={+exit.sigma60.toFixed(2)} className="ts-tiny ts-amber">{`σ60 ${exit.sigma60.toFixed(1)} BPS`}</Flash>}
     >
       <div className="ts-chart-row">
@@ -356,7 +384,16 @@ function ExitPanel({ exit }) {
 function CorrelationPanel({ entangle }) {
   const maxBar = Math.max(...entangle.bars, 1e-9)
   return (
-    <Panel title="CORRELATION MAP" subtitle="1-MIN RETURNS · LAST HOUR" badge="LIVE" badgeTone="green">
+    <Panel
+      title="CORRELATION MAP"
+      subtitle="1-MIN RETURNS · LAST HOUR"
+      badge="LIVE"
+      badgeTone="green"
+      help={[
+        'Each line joins two coins. Green means they moved together over the last hour of 1-minute candles; red means they moved apart. The number is the correlation, from -1 to +1.',
+        'The amber bars show BTC volume per minute over the last 12 minutes.',
+      ]}
+    >
       <div className="ts-row ts-tiny ts-mute" style={{ marginBottom: 4 }}>
         <span>BTC VOLUME / MIN · LAST 12 MIN</span>
         <span className="ts-cyan">{entangle.corr.length} PAIRS</span>
@@ -383,6 +420,10 @@ function TorusPanel({ torus }) {
       badge="LIVE · VISUAL"
       badgeTone="green"
       bodyClassName="ts-panel-body--flush"
+      help={[
+        'This is a picture of order flow, not a price chart. Flash rate follows the real BTC trade rate, and colour follows the real buy share: green is more buying, red is more selling.',
+        'The labels at the right are live tape numbers: trades per second, flow, Hawkes intensity λ, base rate μ, buy share and the volatility regime. The shape itself is decorative.',
+      ]}
     >
       <div className="ts-torus-body">
         <div className="ts-torus-axis">
@@ -433,8 +474,9 @@ function TorusPanel({ torus }) {
   )
 }
 
-function ScoreRow({ row, onNews }) {
+function ScoreRow({ row, onNews, onTake }) {
   const rowFlash = useFlash(row.score)
+  const takeDir = row.score >= 65 ? 'LONG' : row.score <= 35 ? 'SHORT' : null
   const hasNews = row.newsBias != null && row.newsCoin
   const newsTone = row.newsTone === 'up' ? 'is-up' : row.newsTone === 'down' ? 'is-down' : ''
   return (
@@ -469,16 +511,41 @@ function ScoreRow({ row, onNews }) {
       <Flash value={+row.pnl.toFixed(3)} className={`ts-score-pnl ${row.pnl >= 0 ? 'ts-green' : 'ts-red'}`}>
         {`${row.pnl >= 0 ? '+' : ''}${row.pnl.toFixed(2)}%`}
       </Flash>
+      <button
+        type="button"
+        className={`ts-score-take ${takeDir === 'LONG' ? 'is-long' : takeDir === 'SHORT' ? 'is-short' : ''}`}
+        disabled={!takeDir}
+        onClick={() => takeDir && onTake?.(row, takeDir)}
+        title={takeDir ? `Open the paper trade form: ${takeDir} ${row.main}` : 'Score is in the neutral zone (35-65): wait for a clear signal'}
+        aria-label={takeDir ? `Take ${takeDir} ${row.main} in the paper trader` : `${row.main} is neutral, no take`}
+      >
+        TAKE
+      </button>
     </div>
   )
 }
 
-function SignalPanel({ scores, hist, histRaw, strip, onNews }) {
+function SignalPanel({ scores, hist, histRaw, strip, onNews, onTake, onHistory, hitLabel }) {
   return (
-    <Panel title="SIGNAL LADDER" subtitle="MOMENTUM z-SCORE + NEWS READ · NEWS WEIGHT UP TO 25% · 1 MIN + 5 MIN" badge="4 COINS · 8 SIGNALS" badgeTone="amber" className="ts-flex-score">
+    <Panel
+      title="SIGNAL LADDER"
+      subtitle="MOMENTUM z-SCORE + NEWS READ · NEWS WEIGHT UP TO 25% · 1 MIN + 5 MIN"
+      badge="4 COINS · 8 SIGNALS"
+      badgeTone="amber"
+      className="ts-flex-score"
+      right={
+        <button type="button" className="ts-hit-btn" onClick={onHistory} title="Signal hit rate: did price move the called way 5 or 15 minutes later?">
+          {hitLabel}
+        </button>
+      }
+      help={[
+        'Each row scores one coin and one time window from 0 to 100. 65 or more leans long (green), 35 or less leans short (red), and the middle is neutral.',
+        'The score blends momentum with the live news read. PnL % is the real price move over that window. TAKE opens the paper trade form in FUTURES. HIT RATE shows how often high and low scores were right.',
+      ]}
+    >
       <div className="ts-score-list">
         {scores.map((row) => (
-          <ScoreRow key={row.id} row={row} onNews={onNews} />
+          <ScoreRow key={row.id} row={row} onNews={onNews} onTake={onTake} />
         ))}
       </div>
       <div className="ts-score-minis">
@@ -501,7 +568,17 @@ function SignalPanel({ scores, hist, histRaw, strip, onNews }) {
 
 function QuantPanel({ quant }) {
   return (
-    <Panel title="QUANT METRICS" subtitle="BTC / USD · 1-MIN CANDLES · EMA 8 / 21" badge="COINBASE" badgeTone="cyan" className="ts-flex-quant">
+    <Panel
+      title="QUANT METRICS"
+      subtitle="BTC / USD · 1-MIN CANDLES · EMA 8 / 21"
+      badge="COINBASE"
+      badgeTone="cyan"
+      className="ts-flex-quant"
+      help={[
+        'One candle is one real minute of BTC-USD. Green candles closed higher than they opened; red candles closed lower. The thin lines are the candle wicks: the high and the low of that minute.',
+        'The two lines are the 8 and 21 period EMAs, which are averages that follow price. Price above both with the lines rising means momentum is positive.',
+      ]}
+    >
       <div className="ts-chart-wrap">
         <QuantMetricsChart quant={quant} />
       </div>
@@ -511,7 +588,16 @@ function QuantPanel({ quant }) {
 
 function FlowRiverPanel({ river }) {
   return (
-    <Panel title="FLOW RIVER" subtitle="BTC-USD TRADES · 500 MS BARS" badge="LIVE" badgeTone="green">
+    <Panel
+      title="FLOW RIVER"
+      subtitle="BTC-USD TRADES · 500 MS BARS"
+      badge="LIVE"
+      badgeTone="green"
+      help={[
+        'Each bar is 500 milliseconds of real BTC trades. Blue is buying volume and amber is selling volume. Bar height is total volume, and the small notch is the biggest single trade in that bar.',
+        'MID is the live mid price. The small boxes below show buy share over the last minute, the spread, and volume over 60 seconds.',
+      ]}
+    >
       <div className="ts-row ts-tiny ts-mute" style={{ marginBottom: 3 }}>
         <span>
           TICK <Flash value={river.tick} className="ts-mute">{river.tick.toLocaleString('en-US')}</Flash> · 500 MS · BLUE BUY / AMBER SELL
@@ -556,7 +642,17 @@ function FlowRiverPanel({ river }) {
 
 function LogPanel({ log }) {
   return (
-    <Panel title="EVENT LOG" subtitle="BIG PRINTS · REGIME · BURSTS · SPREAD · HIGHS" badge="LIVE" badgeTone="green" className="ts-grow-1">
+    <Panel
+      title="EVENT LOG"
+      subtitle="BIG PRINTS · REGIME · BURSTS · SPREAD · HIGHS"
+      badge="LIVE"
+      badgeTone="green"
+      className="ts-grow-1"
+      help={[
+        'A live log of real market events, newest first. PRINTS are single trades of $50,000 or more. REGIME shows when the volatility state changed and held for 5 seconds.',
+        'BURST means trading is much busier than normal. SPREAD means the gap between bid and ask jumped. HIGH and LOW mark new session highs and lows.',
+      ]}
+    >
       <div className="ts-log">
         <div className="ts-log-head">
           <span>UTC</span>
@@ -585,7 +681,17 @@ function LogPanel({ log }) {
 
 function TapePanel({ tape }) {
   return (
-    <Panel title="TRADE TAPE" subtitle="EVERY BTC-USD PRINT" badge="LIVE" badgeTone="green" className="ts-grow-2">
+    <Panel
+      title="TRADE TAPE"
+      subtitle="EVERY BTC-USD PRINT"
+      badge="LIVE"
+      badgeTone="green"
+      className="ts-grow-2"
+      help={[
+        'Every real BTC-USD trade on Coinbase, newest first. PRICE is the trade price, SIZE is the amount in BTC, and SIDE is whether a buyer or a seller started the trade.',
+        'The line chart shows recent trade prices with dots on each print. Green dots are buys and red dots are sells.',
+      ]}
+    >
       <div className="ts-tape">
         <div className="ts-tape-chart">{tape.rows.length > 0 && <TradeTapeChart tape={tape} />}</div>
         <div className="ts-tape-table">
@@ -677,9 +783,54 @@ export function TradingSystemPage() {
   const { desk, lab, feed, newsSignals } = useLiveMarket()
   const [view, setView] = useState('desk')
   const [newsCoin, setNewsCoin] = useState(null)
+  const [sigHist, setSigHist] = useState(() => readSignalHistory())
+  const [histOpen, setHistOpen] = useState(false)
+  const [alertsOpen, setAlertsOpen] = useState(false)
+  const [alertPrefill, setAlertPrefill] = useState(null)
+  const [alertSeq, setAlertSeq] = useState(0)
+  const [prefill, setPrefill] = useState(null)
+  const alertState = useSyncExternalStore(subscribeAlerts, getAlertSnapshot)
   const scale = useFitScale()
   // Momentum ladder + the live RSS news read (news weight: 0-25%, set by read strength).
   const scores = useMemo(() => blendScores(desk?.scores, newsSignals), [desk?.scores, newsSignals])
+
+  // Save one Signal Ladder sample every 15 s (prices + scores) to build the hit rate.
+  useEffect(() => {
+    if (!desk || !scores) return
+    const next = recordSignalSnapshot(Date.now(), desk.spot, scores)
+    if (!next) return
+    setSigHist((prev) => (prev.length === next.length && prev[prev.length - 1]?.t === next[next.length - 1]?.t ? prev : next))
+  }, [desk, scores])
+
+  const sigEval = useMemo(() => evaluateSignalHistory(sigHist), [sigHist])
+  const n5 = sigEval.overall.n['5m']
+  const hitLabel = n5 >= 3 ? `HIT 5M ${Math.round((sigEval.overall.hits['5m'] / n5) * 100)}% ▸` : 'HIT RATE ▸'
+
+  const openAlerts = () => {
+    setAlertPrefill(null)
+    setAlertSeq((n) => n + 1)
+    setAlertsOpen(true)
+  }
+  const onFundingAlert = (p) => {
+    setAlertPrefill({
+      kind: 'funding',
+      coin: p.coin,
+      exchange: p.exchange,
+      value: p.fundingPct != null && Number.isFinite(Number(p.fundingPct)) ? Number(Number(p.fundingPct).toFixed(4)) : 0.05,
+      above: true,
+    })
+    setAlertSeq((n) => n + 1)
+    setAlertsOpen(true)
+  }
+  const onTake = (row, dir) => {
+    const coin = String(row.id || '').split('-')[0]
+    setPrefill({ coin, side: dir === 'LONG' ? 'long' : 'short', label: row.main, score: row.score, at: Date.now() })
+    setView('futures')
+  }
+  const clearHistory = () => {
+    clearSignalHistory()
+    setSigHist([])
+  }
 
   const onLogout = () => {
     signOut()
@@ -688,7 +839,8 @@ export function TradingSystemPage() {
 
   let body
   if (view === 'lab') body = <QuantLab snap={lab} feed={feed} />
-  else if (view === 'futures') body = <FuturesView spot={desk?.spot} newsSignals={newsSignals} onNews={setNewsCoin} />
+  else if (view === 'futures')
+    body = <FuturesView spot={desk?.spot} newsSignals={newsSignals} onNews={setNewsCoin} prefill={prefill} onFundingAlert={onFundingAlert} />
   else if (!desk) body = <Waiting feed={feed} />
   else
     body = (
@@ -711,7 +863,16 @@ export function TradingSystemPage() {
         </div>
 
         <div className="ts-cell ts-a-midright">
-          <SignalPanel scores={scores} hist={desk.scoreHist} histRaw={desk.scoreHistRaw} strip={desk.scoreStrip} onNews={setNewsCoin} />
+          <SignalPanel
+            scores={scores}
+            hist={desk.scoreHist}
+            histRaw={desk.scoreHistRaw}
+            strip={desk.scoreStrip}
+            onNews={setNewsCoin}
+            onTake={onTake}
+            onHistory={() => setHistOpen(true)}
+            hitLabel={hitLabel}
+          />
           <QuantPanel quant={desk.quant} />
         </div>
 
@@ -732,8 +893,17 @@ export function TradingSystemPage() {
         className="ts-frame"
         style={scale > 1 ? { width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})` } : undefined}
       >
-        <Header desk={desk} feed={feed} onLogout={onLogout} view={view} onView={setView} />
+        <Header
+          desk={desk}
+          feed={feed}
+          onLogout={onLogout}
+          view={view}
+          onView={setView}
+          onAlerts={openAlerts}
+          alertCount={alertState.alerts.length}
+        />
         <MarketTicker items={desk ? desk.ticker : []} />
+        {view === 'desk' && desk && <BigPrintsStrip prints={desk.bigPrints} />}
 
         {body}
 
@@ -747,6 +917,9 @@ export function TradingSystemPage() {
           news={newsCoin ? newsSignals?.symbols?.[newsCoin] : null}
           onClose={() => setNewsCoin(null)}
         />
+
+        <SignalHistory open={histOpen} onClose={() => setHistOpen(false)} evalResult={sigEval} onClear={clearHistory} />
+        <AlertsModal key={alertSeq} open={alertsOpen} prefill={alertPrefill} onClose={() => setAlertsOpen(false)} />
       </div>
     </div>
   )

@@ -139,6 +139,11 @@ export function Btc1hSetup({ news, onNews }) {
       badge={ta ? ta.side : err ? 'FEED ERROR' : 'LOADING'}
       badgeTone={ta ? tone : 'grey'}
       className="ts-fut-wide"
+      help={[
+        'Four price rules score the 1-hour BTC chart: EMA 20 against EMA 50, price against EMA 20, the MACD histogram and RSI 14. The live BTC news read adds one more rule: +1 bullish, -1 bearish, 0 neutral.',
+        'A score of +3 or more means LONG, -3 or less means SHORT, and anything between is NO TRADE. Stop loss and take profits use ATR, which is the average 1-hour price range.',
+        'This is a rule-based suggestion only. No order is placed. Not financial advice.',
+      ]}
     >
       {!ta ? (
         <div className="ts-fut-body ts-fut-na"><p>{err ? 'Could not load Coinbase 1 h candles. Retrying every 60 s.' : 'Loading 1 h candles…'}</p></div>

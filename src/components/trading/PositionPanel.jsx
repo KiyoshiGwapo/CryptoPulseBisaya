@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Panel } from './Panel'
-import { Kv } from './QuantLab'
+import { Kv, LineChart } from './QuantLab'
 
 /**
  * Paper-trading futures positions on the REAL live price. Only the position is
@@ -14,7 +14,13 @@ const MAKER = 0.0002
 const MMR = 0.005
 const QUICK = [5, 10, 20, 50, 100]
 
-const fresh = () => ({ balance: START, positions: [], orders: [], history: [] })
+const fresh = () => ({ balance: START, positions: [], orders: [], history: [], daily: [] })
+
+/** Local date key (YYYY-MM-DD) used for the daily equity snapshots. */
+const dayKey = (ms = Date.now()) => {
+  const d = new Date(ms)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 function read() {
   try {
@@ -25,6 +31,7 @@ function read() {
       positions: Array.isArray(p.positions) ? p.positions : [],
       orders: Array.isArray(p.orders) ? p.orders : [],
       history: Array.isArray(p.history) ? p.history : [],
+      daily: Array.isArray(p.daily) ? p.daily.filter((x) => x && typeof x.d === 'string' && Number.isFinite(x.eq)) : [],
     }
   } catch {
     return fresh()
@@ -111,8 +118,10 @@ function tick(state, coin, last, mark) {
   return changed ? st : state
 }
 
-export function PositionPanel({ s }) {
+export function PositionPanel({ s, prefill = null }) {
   const [st, setSt] = useState(read)
+  const [fromSignal, setFromSignal] = useState(null)
+  const posRef = useRef(null)
   const [side, setSide] = useState('long')
   const [type, setType] = useState('MARKET')
   const [limit, setLimit] = useState('')
@@ -129,6 +138,22 @@ export function PositionPanel({ s }) {
     if (last == null) return
     setSt((prev) => tick(prev, s.coin, last, mark))
   }, [last, mark, s.coin])
+
+  // TAKE on the Signal Ladder pre-fills this form: the coin comes from FuturesView, the side from here.
+  useEffect(() => {
+    if (!prefill?.at) return undefined
+    setSide(prefill.side === 'short' ? 'short' : 'long')
+    setType('MARKET')
+    setTp('')
+    setSl('')
+    setErr('')
+    setFromSignal(prefill)
+    const id = window.setTimeout(() => {
+      const el = posRef.current || document.getElementById('ts-pos-panel')
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }, 150)
+    return () => window.clearTimeout(id)
+  }, [prefill?.at])
 
   useEffect(() => {
     try {
@@ -190,8 +215,43 @@ export function PositionPanel({ s }) {
   const realised = st.history.reduce((a, h) => a + h.pnl, 0)
   const long = side === 'long'
 
+  // Daily PnL summary: save the paper wallet equity once per day (today's point follows the live equity).
+  useEffect(() => {
+    const eq = Math.round(equity * 100) / 100
+    setSt((prev) => {
+      const list = prev.daily || []
+      const today = dayKey()
+      const lastDay = list[list.length - 1]
+      if (lastDay && lastDay.d === today) {
+        if (lastDay.eq === eq) return prev
+        return { ...prev, daily: [...list.slice(0, -1), { d: today, eq }] }
+      }
+      return { ...prev, daily: [...list.slice(-59), { d: today, eq }] }
+    })
+  }, [equity])
+
+  const daily = st.daily || []
+  const eqSeries = daily.map((x) => x.eq)
+  const dayChange = eqSeries.length > 1 ? eqSeries[eqSeries.length - 1] - eqSeries[0] : 0
+  const wins = st.history.filter((h) => h.pnl > 0).length
+  const losses = st.history.filter((h) => h.pnl <= 0).length
+  const winRate = wins + losses > 0 ? Math.round((wins / (wins + losses)) * 100) : null
+
   return (
-    <Panel title="POSITIONS · PAPER TRADING" subtitle={`${s.pair} PERP · LIVE ${s.exchange} PRICE`} badge="SIMULATED" badgeTone="amber" className="ts-fut-wide">
+    <Panel
+      id="ts-pos-panel"
+      panelRef={posRef}
+      title="POSITIONS · PAPER TRADING"
+      subtitle={`${s.pair} PERP · LIVE ${s.exchange} PRICE`}
+      badge="SIMULATED"
+      badgeTone="amber"
+      className="ts-fut-wide"
+      help={[
+        'Paper trading only. Market orders fill at the live exchange price: the ask for longs and the bid for shorts. Limit orders fill when the price crosses your level. No real order is sent.',
+        'Position size is margin times leverage. Liquidation price is where the position closes after losing all of its margin. Fees are 0.04% taker and 0.02% maker.',
+        'WIN RATE counts closed paper trades. DAILY EQUITY saves the paper wallet value once a day and draws a small curve. All of it stays in this browser.',
+      ]}
+    >
       <div className="ts-fut-body ts-pos">
         <div className="ts-fut-kvs ts-pos-wallet">
           <Kv label="BALANCE" value={st.balance} display={`${plain(st.balance)} USDT`} tone="white" />
@@ -201,7 +261,49 @@ export function PositionPanel({ s }) {
           <button type="button" className="ts-pos-reset" onClick={reset}>RESET</button>
         </div>
 
+        <div className="ts-pos-summary">
+          <div className="ts-pos-stat">
+            <span className="ts-kv-label">WIN RATE · CLOSED TRADES</span>
+            <span className={`ts-pos-stat-big ${winRate == null ? 'ts-dim' : winRate >= 50 ? 'ts-green' : 'ts-red'}`}>{winRate == null ? '—' : `${winRate}%`}</span>
+            <span className="ts-pos-stat-note">
+              {wins} WIN / {losses} LOSS{wins + losses === 0 ? ' · NO CLOSED TRADES YET' : ''}
+            </span>
+          </div>
+          <div className="ts-pos-stat">
+            <span className="ts-kv-label">
+              DAILY EQUITY · CLOSE VALUE · {daily.length} {daily.length === 1 ? 'DAY' : 'DAYS'} SAVED
+            </span>
+            {eqSeries.length > 1 ? (
+              <>
+                <div className="ts-pos-curve">
+                  <LineChart
+                    lines={[{ data: eqSeries, color: eqSeries[eqSeries.length - 1] >= eqSeries[0] ? '#34e89e' : '#ff3b5c', width: 1.5, glow: true }]}
+                    refs={[{ value: START, color: 'rgba(255,255,255,0.25)' }]}
+                  />
+                </div>
+                <span className="ts-pos-stat-note">
+                  SINCE DAY 1 <span className={tone(dayChange)}>{usd(dayChange)} USDT</span> · DASHED = START {START.toLocaleString('en-US')}
+                </span>
+              </>
+            ) : (
+              <span className="ts-pos-stat-note">
+                CURVE STARTS AFTER 2 DAYS. TODAY: {plain(equity)} USDT. SAVED IN THIS BROWSER, ONE POINT PER DAY.
+              </span>
+            )}
+          </div>
+        </div>
+
         <div className="ts-pos-form">
+          {fromSignal && (
+            <div className="ts-pos-sig">
+              <span>
+                FROM SIGNAL · {fromSignal.label} · SCORE {fromSignal.score} · {fromSignal.side === 'short' ? 'SHORT' : 'LONG'} PREFILLED
+              </span>
+              <button type="button" className="ts-pos-x" onClick={() => setFromSignal(null)}>
+                HIDE
+              </button>
+            </div>
+          )}
           <div className="ts-pos-row">
             <div className="ts-view-tabs">
               <button type="button" className={`ts-view-tab ts-pos-long ${long ? 'is-active' : ''}`} onClick={() => setSide('long')}>LONG / BUY</button>

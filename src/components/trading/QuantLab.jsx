@@ -121,9 +121,9 @@ export function Kv({ label, value, display, tone = 'white' }) {
   )
 }
 
-function ModelCard({ n, title, subtitle, badge, badgeTone = 'cyan', formula, desc, kvs, children }) {
+function ModelCard({ n, title, subtitle, badge, badgeTone = 'cyan', formula, desc, kvs, help, children }) {
   return (
-    <Panel title={`${String(n).padStart(2, '0')} · ${title}`} subtitle={subtitle} badge={badge} badgeTone={badgeTone} className="ts-lab-card">
+    <Panel title={`${String(n).padStart(2, '0')} · ${title}`} subtitle={subtitle} badge={badge} badgeTone={badgeTone} className="ts-lab-card" help={help}>
       <div className="ts-lab-body">
         <div className="ts-lab-formula" title={formula}>
           {formula}
@@ -148,6 +148,10 @@ function MonteCarloCard({ mc }) {
       n={1}
       title="MONTE CARLO"
       subtitle="EXPECTED SHORTFALL"
+      help={[
+        'It simulates many possible next-60-second BTC moves from live volatility. ES 97.5% is the average loss in the worst 2.5% of those paths on a $100,000 long.',
+        'VAR is the smallest loss in that worst group. A bigger number means the model expects a more costly bad minute right now.',
+      ]}
       badge={`${mc.paths.toLocaleString('en-US')} PATHS`}
       formula="ES₉₇.₅% ≈ (L₁ + L₂ + … + Lₘ) / m"
       desc={`Draws ${mc.paths.toLocaleString('en-US')} possible next-${mc.horizonSec}s BTC paths from live GARCH volatility on a ${usd0(mc.notional)} long and averages the worst 2.5% of losses.`}
@@ -169,6 +173,10 @@ function GarchCard({ garch, hist }) {
       n={2}
       title="GARCH (1,1)"
       subtitle="VOLATILITY"
+      help={[
+        'GARCH estimates how volatile BTC is right now. A big recent price shock or high past volatility raises the forecast.',
+        'σ 1 MIN is the expected 1-minute move in basis points (0.01%). The dashed line is the long-run average it returns to.',
+      ]}
       badge={`α ${garch.alpha} · β ${garch.beta}`}
       badgeTone="amber"
       formula="σ²ₜ = ω + αε²ₜ₋₁ + βσ²ₜ₋₁"
@@ -191,6 +199,10 @@ function HmmCard({ hmm }) {
       n={3}
       title="HIDDEN MARKOV"
       subtitle="REGIME"
+      help={[
+        'The model guesses which state BTC is in: Calm, Active or Stress. The bars show the chance of each state now.',
+        'Stress means large, fast moves are more likely. The DESK header REGIME value comes from this model.',
+      ]}
       badge={REGIMES[hmm.guess]}
       badgeTone={hmm.guess === 2 ? 'red' : hmm.guess === 1 ? 'amber' : 'green'}
       formula="αₜ(j) = bⱼ(rₜ) Σᵢ αₜ₋₁(i)aᵢⱼ"
@@ -222,6 +234,10 @@ function HawkesCard({ hawkes, hist }) {
       n={4}
       title="HAWKES PROCESS"
       subtitle="ORDER CLUSTERS"
+      help={[
+        'Each real trade can trigger more trades, and that effect fades with time. λ is the current trade intensity and μ is the normal base rate.',
+        'When λ is far above μ, a burst of trading is under way. The DESK event log marks this as a BURST.',
+      ]}
       badge={`BRANCH ${fix(hawkes.branching)}`}
       formula="λ(t) = μ + Σ α·e⁻ᵝ⁽ᵗ⁻ᵗⁱ⁾"
       desc="Every real BTC trade raises the chance of more trades, then decays: shows bursts of market pressure."
@@ -244,6 +260,10 @@ function BayesCard({ bayes, hist }) {
       n={5}
       title="BAYESIAN INFERENCE"
       subtitle="TRADING EDGE"
+      help={[
+        'This checks if the trend signal has a real edge. It updates the average edge per tick and how unsure the estimate is.',
+        'P(edge > 0) near 1 means the edge is likely real. Near 0.5 means the data does not prove an edge yet; near 0 means the edge looks negative.',
+      ]}
       badge={`N ${bayes.n}`}
       badgeTone="grey"
       formula="P(θ|D) = P(D|θ) × P(θ) / P(D)"
@@ -270,6 +290,10 @@ function KalmanCard({ kalman, hist }) {
       n={6}
       title="KALMAN FILTER"
       subtitle="FAIR VALUE"
+      help={[
+        'The filter tracks a fair value for BTC and slowly follows the real mid price. The surprise is the gap between the mid and the fair value.',
+        'A big gap can mean price is stretched. The DESK EDGE OSCILLATOR uses this fair value for its KALMAN TREND line.',
+      ]}
       badge={`K ${fix(kalman.gain)}`}
       formula="θ̂ₜ = θ̂ₜ₋₁ + Kₜeₜ"
       desc="Keeps a running fair-value estimate of BTC and moves it by gain K times the surprise e = mid − θ̂."
@@ -296,6 +320,10 @@ function KyleCard({ kyle, hist }) {
       n={7}
       title="KYLE MODEL"
       subtitle="PRICE IMPACT"
+      help={[
+        'It estimates how many dollars BTC moves for each 1 BTC of net order flow. A higher lambda means the order book is thinner and price reacts more.',
+        'R² shows how well the line fits, from 0 to 1. Above 0.1 means the fit is useful; near 0 means flow does not explain the move well right now.',
+      ]}
       badge={`R² ${fix(kyle.r2)}`}
       badgeTone="amber"
       formula="ΔP = λ(X + U)"
@@ -318,6 +346,10 @@ function OfiCard({ ofi, hist }) {
       n={8}
       title="ORDER FLOW IMBALANCE"
       subtitle="BEST BID / ASK"
+      help={[
+        'Order flow imbalance measures buying or selling pressure from size changes at the best bid and ask. Positive means buyers are pressing the ask.',
+        'β shows how much price moves per unit of that pressure, and R² shows how well the fit works.',
+      ]}
       badge={`R² ${fix(ofi.r2)}`}
       badgeTone="green"
       formula="ΔPₜ = β × OFIₜ + εₜ"
@@ -340,6 +372,10 @@ function AsCard({ as, hist }) {
       n={9}
       title="AVELLANEDA-STOIKOV"
       subtitle="PAPER MARKET MAKING"
+      help={[
+        'This is a paper market-making strategy. It makes a bid and an ask around the fair value and counts a fill only when a real BTC trade hits the quote.',
+        'Inventory q shows the paper BTC held, and PAPER PNL is its value at the real mid. No orders are sent.',
+      ]}
       badge={`T−t ${Math.ceil(as.tau)}S`}
       badgeTone="grey"
       formula="r = S − qγσ²(T − t)"
@@ -376,6 +412,10 @@ function AcCard({ ac }) {
       n={10}
       title="ALMGREN-CHRISS"
       subtitle="PAPER EXECUTION"
+      help={[
+        'This is a paper plan to sell 1 BTC over 60 seconds. It sells faster when volatility is high and slower when the market is calm.',
+        'Shortfall is the gap between the average sale price and the price at the start. A negative shortfall means the paper plan sold above the start price.',
+      ]}
       badge={`ORDER #${ac.order}`}
       badgeTone="green"
       formula="x(t) = X sinh[κ(T − t)] / sinh(κT)"

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Panel } from './Panel'
 import { Flash } from './Flash'
 import { Btc1hSetup } from './Btc1hSetup'
@@ -79,7 +79,16 @@ function FeedState({ feed, snap }) {
 
 function PriceCard({ s }) {
   return (
-    <Panel title="PERP PRICE" subtitle={`${s.pair} PERPETUAL`} badge={s.exchange} badgeTone="cyan">
+    <Panel
+      title="PERP PRICE"
+      subtitle={`${s.pair} PERPETUAL`}
+      badge={s.exchange}
+      badgeTone="cyan"
+      help={[
+        'This is the live perpetual futures price on the exchange you picked. LAST TRADE is the newest fill. MARK PRICE is the price used to value the position and find the liquidation level.',
+        'BEST BID and BEST ASK are the top of the order book. SPREAD is the gap between them. A wide spread means it costs more to enter and exit right now.',
+      ]}
+    >
       <div className="ts-fut-body">
         <span className="ts-kv-label">LAST TRADE</span>
         <Flash value={s.last} className="ts-fut-big">{price(s.last)}</Flash>
@@ -96,12 +105,28 @@ function PriceCard({ s }) {
   )
 }
 
-function FundingCard({ s }) {
+function FundingCard({ s, onAlert }) {
   const payer = s.fundingPct == null ? '—' : s.fundingPct > 0 ? 'LONGS PAY SHORTS' : s.fundingPct < 0 ? 'SHORTS PAY LONGS' : 'NOBODY PAYS'
   return (
-    <Panel title="FUNDING" subtitle={s.intervalH ? `EVERY ${s.intervalH} H` : 'RATE'} badge={payer} badgeTone={s.fundingPct > 0 ? 'red' : s.fundingPct < 0 ? 'green' : 'grey'}>
+    <Panel
+      title="FUNDING"
+      subtitle={s.intervalH ? `EVERY ${s.intervalH} H` : 'RATE'}
+      badge={payer}
+      badgeTone={s.fundingPct > 0 ? 'red' : s.fundingPct < 0 ? 'green' : 'grey'}
+      help={[
+        'Funding is a small fee paid between long and short traders, usually every 4 to 8 hours. Positive funding means longs pay shorts; negative funding means shorts pay longs.',
+        'Very high funding means many traders are long and paying to stay in. Use the + ALERT button to get a browser alert when the rate crosses a level you set.',
+      ]}
+    >
       <div className="ts-fut-body">
-        <span className="ts-kv-label">CURRENT RATE / INTERVAL</span>
+        <div className="ts-row" style={{ justifyContent: 'space-between' }}>
+          <span className="ts-kv-label">CURRENT RATE / INTERVAL</span>
+          {onAlert && (
+            <button type="button" className="ts-mini-btn" onClick={onAlert} title={`Set a funding alert for ${s.coin} on ${s.exchange}`}>
+              + ALERT
+            </button>
+          )}
+        </div>
         <Flash value={s.fundingPct} className={`ts-fut-big ts-${tone(s.fundingPct)}`}>{pct(s.fundingPct)}</Flash>
         <div className="ts-fut-kvs">
           <Kv label="NEXT FUNDING IN" value={Math.floor((s.countdownMs || 0) / 1000)} display={countdown(s.countdownMs)} tone="amber" />
@@ -122,7 +147,16 @@ function FundingCard({ s }) {
 function OpenInterestCard({ s }) {
   if (!s.oiAvailable) {
     return (
-      <Panel title="OPEN INTEREST" subtitle="TOTAL OPEN CONTRACTS" badge="NOT PUBLISHED" badgeTone="grey">
+      <Panel
+        title="OPEN INTEREST"
+        subtitle="TOTAL OPEN CONTRACTS"
+        badge="NOT PUBLISHED"
+        badgeTone="grey"
+        help={[
+          'Open interest is the total number of open futures contracts. Rising open interest means new money is entering; falling open interest means traders are closing.',
+          'Bitunix does not publish this number in its public feed, so it stays empty here instead of being guessed. Switch to MEXC to see it live.',
+        ]}
+      >
         <div className="ts-fut-body ts-fut-na">
           <p>Bitunix&apos;s public API does not publish open interest for this pair, so it is not shown here rather than guessed.</p>
           <p>Switch to MEXC to see live open interest.</p>
@@ -131,7 +165,16 @@ function OpenInterestCard({ s }) {
     )
   }
   return (
-    <Panel title="OPEN INTEREST" subtitle="TOTAL OPEN CONTRACTS" badge="LIVE" badgeTone="green">
+    <Panel
+      title="OPEN INTEREST"
+      subtitle="TOTAL OPEN CONTRACTS"
+      badge="LIVE"
+      badgeTone="green"
+      help={[
+        'Open interest is the total number of open futures contracts, shown in coins and in USD at the mark price. MEXC is the only exchange here that publishes it.',
+        'The 1 min and 5 min changes show if money is entering or leaving. A price rise with rising open interest is stronger than a price rise with falling open interest.',
+      ]}
+    >
       <div className="ts-fut-body">
         <span className="ts-kv-label">OPEN INTEREST</span>
         <Flash value={s.oiCoins} className="ts-fut-big">{coins(s.oiCoins, s.coin)}</Flash>
@@ -148,7 +191,16 @@ function OpenInterestCard({ s }) {
 
 function BasisCard({ s }) {
   return (
-    <Panel title="BASIS" subtitle="PERP vs SPOT" badge="LIVE" badgeTone="amber">
+    <Panel
+      title="BASIS"
+      subtitle="PERP vs SPOT"
+      badge="LIVE"
+      badgeTone="amber"
+      help={[
+        'Basis is the gap between the perpetual price and the spot index, in basis points (0.01%). Above 0 means the perp trades higher than spot, which usually means buyers are paying up.',
+        'The Coinbase spot line is in USD and the perp is in USDT, so that gap also holds the small USDT/USD difference. Mark premium compares the mark price with the index.',
+      ]}
+    >
       <div className="ts-fut-body">
         <span className="ts-kv-label">PERP vs {s.exchange} INDEX</span>
         <Flash value={s.basisIdx} className={`ts-fut-big ts-${tone(s.basisIdx)}`}>{bps(s.basisIdx)}</Flash>
@@ -172,7 +224,17 @@ function BasisChart({ s }) {
   if (prem.length > 1) lines.push({ data: prem, color: 'rgba(232,238,247,0.55)', width: 1, dash: '3 3' })
   if (idx.length > 1) lines.push({ data: idx, color: '#4aa3ff', width: 1.5, glow: true })
   return (
-    <Panel title="BASIS HISTORY" subtitle="LAST 5 MIN · 1 S POINTS · BPS" badge={`${s.basisHist.length} S`} badgeTone="grey" className="ts-fut-wide">
+    <Panel
+      title="BASIS HISTORY"
+      subtitle="LAST 5 MIN · 1 S POINTS · BPS"
+      badge={`${s.basisHist.length} S`}
+      badgeTone="grey"
+      className="ts-fut-wide"
+      help={[
+        'One point per second for the last 5 minutes. The blue line is the perp price against the exchange index. The amber line is the perp against Coinbase spot. The dashed line is the mark premium.',
+        'When the blue line stays above zero, the perp is richer than spot. A quick spike that fades shows short-lived buying pressure.',
+      ]}
+    >
       <div className="ts-lab-viz">
         {lines.length > 0 && <LineChart lines={lines} refs={[{ value: 0, color: 'rgba(52,232,158,0.4)' }]} />}
         <span className="ts-lab-tag">BLUE = PERP vs INDEX · AMBER = vs COINBASE SPOT · DASHED = MARK PREMIUM</span>
@@ -184,7 +246,16 @@ function BasisChart({ s }) {
 function FlowCard({ s }) {
   const share = s.buyShare
   return (
-    <Panel title="24 H · FLOW" subtitle={s.exchange} badge="LIVE" badgeTone="green">
+    <Panel
+      title="24 H · FLOW"
+      subtitle={s.exchange}
+      badge="LIVE"
+      badgeTone="green"
+      help={[
+        'These are the last 24 hours of real trades on this pair: the high, the low, and the traded volume in coins and in USDT.',
+        'BUY SHARE 60 S is the part of the last minute of volume that buyers started. Above 50% means buyers are more active right now.',
+      ]}
+    >
       <div className="ts-fut-body">
         <div className="ts-fut-kvs">
           <Kv label="24H HIGH" value={s.high24} display={price(s.high24)} tone="green" />
@@ -209,7 +280,16 @@ function FlowCard({ s }) {
 
 function TapeCard({ s }) {
   return (
-    <Panel title="PERP TRADES" subtitle={`${s.pair} · EVERY PRINT`} badge="LIVE" badgeTone="green">
+    <Panel
+      title="PERP TRADES"
+      subtitle={`${s.pair} · EVERY PRINT`}
+      badge="LIVE"
+      badgeTone="green"
+      help={[
+        'Every real trade on this perpetual contract, newest first. PRICE is the trade price, SIZE is the amount in coins, and SIDE is whether a buyer or a seller started the trade.',
+        'A run of large trades on one side shows who is pushing the price right now.',
+      ]}
+    >
       <div className="ts-tape-table ts-fut-tape">
         <div className="ts-tape-head">
           <span>PRICE</span>
@@ -230,7 +310,7 @@ function TapeCard({ s }) {
 
 /* ---------- view ---------- */
 
-export function FuturesView({ spot, newsSignals, onNews }) {
+export function FuturesView({ spot, newsSignals, onNews, prefill = null, onFundingAlert }) {
   const [pref, setPref] = useState(readPref)
   const spotRef = useRef(undefined)
   spotRef.current = spot?.[pref.coin]
@@ -249,6 +329,21 @@ export function FuturesView({ spot, newsSignals, onNews }) {
       /* private mode */
     }
   }
+
+  // A TAKE click on the DESK Signal Ladder jumps here with the coin picked.
+  useEffect(() => {
+    if (!prefill?.coin || !FUTURES_COINS.includes(prefill.coin)) return
+    setPref((prev) => {
+      if (prev.coin === prefill.coin) return prev
+      const next = { ...prev, coin: prefill.coin }
+      try {
+        localStorage.setItem(PREF_KEY, JSON.stringify(next))
+      } catch {
+        /* private mode */
+      }
+      return next
+    })
+  }, [prefill?.at, prefill?.coin])
 
   return (
     <div className="ts-fut">
@@ -284,13 +379,16 @@ export function FuturesView({ spot, newsSignals, onNews }) {
       ) : (
         <>
           <PriceCard s={snap} />
-          <FundingCard s={snap} />
+          <FundingCard
+            s={snap}
+            onAlert={() => onFundingAlert?.({ exchange: snap.exchange, coin: snap.coin, fundingPct: snap.fundingPct })}
+          />
           <OpenInterestCard s={snap} />
           <BasisCard s={snap} />
           <BasisChart s={snap} />
           <FlowCard s={snap} />
           <TapeCard s={snap} />
-          <PositionPanel s={snap} />
+          <PositionPanel s={snap} prefill={prefill} />
         </>
       )}
       <Btc1hSetup news={newsSignals?.symbols?.BTC} onNews={onNews} />

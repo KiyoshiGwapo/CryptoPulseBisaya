@@ -12,6 +12,7 @@ import { Link } from '../components/Link'
 import { TopStories } from '../components/TopStories'
 import { SectorSentiment, MostMentioned } from '../components/SectorSentiment'
 import { HighImpactWeek } from '../components/HighImpactWeek'
+import { MarketMoodNews } from '../components/MarketMoodNews'
 import { ROUTES } from '../lib/router'
 import { fmtPhtDateTime } from '../lib/format'
 
@@ -164,7 +165,13 @@ export function OverviewPage({ market, status, stream, refreshing, refresh, watc
     <>
       <Hero market={market} status={status} stream={stream} refreshing={refreshing} refresh={refresh} />
 
-      <div className="mx-auto max-w-[1440px] space-y-4 px-4 pb-14 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6 lg:px-8">
+        <div className="rise-in">
+          <MarketMoodNews market={market} />
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-[1440px] space-y-4 px-4 pb-14 pt-4 sm:px-6 lg:px-8">
         <div className="rise-in grid grid-cols-1 gap-4 lg:grid-cols-12">
           <MoodPanel market={market} />
           <StatTiles market={market} />

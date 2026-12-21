@@ -1,7 +1,9 @@
-import { useEffect } from 'react'
-import { ExternalLink, Star, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ExternalLink, Share2, Star, X } from 'lucide-react'
 import { fmtPct, fmtPrice, fmtUsdCompact } from '../lib/format'
 import { CoinChip, Pct, Sparkline } from './ui'
+import { ago, SentimentBadge } from './NewsWire'
+import { ShareCard } from './ShareCard'
 
 function Stat({ label, value, className = '' }) {
   return (
@@ -12,7 +14,8 @@ function Stat({ label, value, className = '' }) {
   )
 }
 
-export function CoinDrawer({ coin, starred, onToggle, onClose }) {
+export function CoinDrawer({ coin, starred, onToggle, onClose, news = [] }) {
+  const [share, setShare] = useState(false)
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose()
@@ -33,6 +36,24 @@ export function CoinDrawer({ coin, starred, onToggle, onClose }) {
   const lo = Math.min(...spark)
   const color = coin.change7d >= 0 ? '#c9f64f' : '#fb7185'
   const volToCap = coin.marketCap ? (coin.volume24h / coin.marketCap) * 100 : 0
+
+  // "Why did it move?": the 1 h price change next to headlines from the same hour.
+  const hourAgo = Date.now() - 3600000
+  const sym = String(coin.symbol || '').toUpperCase()
+  const symRe = new RegExp(`\\b${sym}\\b`, 'i')
+  const nameRe = coin.name ? new RegExp(String(coin.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') : null
+  const hourNews = (news || [])
+    .filter(
+      (n) =>
+        n &&
+        n.title &&
+        Number.isFinite(n.publishedAt) &&
+        n.publishedAt >= hourAgo &&
+        n.publishedAt <= Date.now() + 3600000 &&
+        ((n.assets || n.tags || []).includes(sym) || symRe.test(n.title) || (nameRe && nameRe.test(n.title))),
+    )
+    .sort((a, b) => b.publishedAt - a.publishedAt)
+    .slice(0, 4)
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={`${coin.name} details`}>
@@ -109,6 +130,39 @@ export function CoinDrawer({ coin, starred, onToggle, onClose }) {
             <Stat label="7d range" value={`${fmtPct(((hi - lo) / lo) * 100, 1)}`} />
           </div>
 
+          <div className="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="label">Why did it move? · last 1h</div>
+              <Pct value={coin.change1h} chip />
+            </div>
+            {hourNews.length > 0 ? (
+              <ul className="mt-2.5 space-y-2">
+                {hourNews.map((n) => (
+                  <li key={n.id}>
+                    <a
+                      href={n.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group block rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-2 transition hover:border-glow/30"
+                    >
+                      <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                        <SentimentBadge value={n.sentiment} />
+                        <span className="truncate font-semibold uppercase tracking-[0.12em] text-slate-400">{n.source}</span>
+                        <span className="ml-auto shrink-0">{ago(n.publishedAt)}</span>
+                      </div>
+                      <div className="mt-1 font-display text-[12.5px] font-medium leading-snug text-slate-100 transition group-hover:text-glow">{n.title}</div>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-[11.5px] leading-relaxed text-slate-500">No matching headline in the last hour. The news feed refreshes every minute.</p>
+            )}
+            <p className="mt-2 text-[10px] leading-relaxed text-slate-600">
+              Price change over 1 hour next to headlines published in the same hour. Both come from live feeds. Not advice.
+            </p>
+          </div>
+
           <div className="mt-5 flex flex-col gap-2.5">
             <button
               type="button"
@@ -121,6 +175,14 @@ export function CoinDrawer({ coin, starred, onToggle, onClose }) {
             >
               <Star size={15} fill={starred ? 'currentColor' : 'none'} />
               {starred ? 'In your watchlist · remove' : 'Add to watchlist'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShare(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-glow/30 bg-glow/10 px-4 py-3 text-[13px] font-semibold text-glow transition hover:bg-glow/20"
+            >
+              <Share2 size={14} />
+              Share card · PNG
             </button>
             <a
               href={`https://www.coingecko.com/en/coins/${coin.id}`}
@@ -139,6 +201,8 @@ export function CoinDrawer({ coin, starred, onToggle, onClose }) {
           </p>
         </div>
       </aside>
+
+      {share && <ShareCard coin={coin} news={news} onClose={() => setShare(false)} />}
     </div>
   )
 }

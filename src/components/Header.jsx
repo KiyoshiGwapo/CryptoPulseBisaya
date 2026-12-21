@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
-import { Activity, Moon, RefreshCw, Sun } from 'lucide-react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Activity, Bell, Download, Moon, RefreshCw, Sun } from 'lucide-react'
 import { fmtClock, fmtPriceShort } from '../lib/format'
 import { ROUTES, navigate } from '../lib/router'
 import { CoinChip, Pct } from './ui'
+import { AlertsModal } from './AlertsModal'
+import { getAlertSnapshot, subscribeAlerts } from '../lib/alerts'
 
 function useClock() {
   const [now, setNow] = useState(() => new Date())
@@ -59,10 +61,42 @@ function ThemeButton() {
   )
 }
 
+/** Shows an Install button only when the browser offers the install prompt (PWA). */
+function useInstallPrompt() {
+  const [evt, setEvt] = useState(null)
+  useEffect(() => {
+    const onPrompt = (e) => {
+      e.preventDefault()
+      setEvt(e)
+    }
+    const onInstalled = () => setEvt(null)
+    window.addEventListener('beforeinstallprompt', onPrompt)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+  const install = async () => {
+    if (!evt) return
+    evt.prompt()
+    try {
+      await evt.userChoice
+    } catch {
+      /* ignore */
+    }
+    setEvt(null)
+  }
+  return [evt, install]
+}
+
 export function Header({ market, status, refreshing, refresh, onSelectCoin, route = '/' }) {
   const now = useClock()
   const utc = new Date(now.getTime() + now.getTimezoneOffset() * 60000)
   const tickerCoins = market.coins.slice(0, 16)
+  const alerts = useSyncExternalStore(subscribeAlerts, getAlertSnapshot)
+  const [alertsOpen, setAlertsOpen] = useState(false)
+  const [installEvt, install] = useInstallPrompt()
 
   return (
     <header className="sticky top-0 z-40">
@@ -107,6 +141,31 @@ export function Header({ market, status, refreshing, refresh, onSelectCoin, rout
               UTC {fmtClock(utc)}
             </span>
             <StatusPill status={status} />
+            <button
+              type="button"
+              onClick={() => setAlertsOpen(true)}
+              aria-label="Price and funding alerts"
+              title="Alerts"
+              className="relative grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition hover:border-glow/40 hover:text-glow"
+            >
+              <Bell size={15} />
+              {alerts.alerts.length > 0 && (
+                <span className="mono absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-glow px-1 text-[9px] font-bold leading-none text-void">
+                  {alerts.alerts.length}
+                </span>
+              )}
+            </button>
+            {installEvt && (
+              <button
+                type="button"
+                onClick={install}
+                aria-label="Install app"
+                title="Install CryptoPulse as an app"
+                className="hidden h-9 items-center gap-1.5 rounded-xl border border-glow/30 bg-glow/10 px-3 text-[11px] font-semibold text-glow transition hover:bg-glow/20 sm:inline-flex"
+              >
+                <Download size={14} /> Install
+              </button>
+            )}
             <button
               type="button"
               onClick={refresh}
@@ -168,6 +227,8 @@ export function Header({ market, status, refreshing, refresh, onSelectCoin, rout
           ))}
         </div>
       </div>
+
+      <AlertsModal open={alertsOpen} onClose={() => setAlertsOpen(false)} />
     </header>
   )
 }
