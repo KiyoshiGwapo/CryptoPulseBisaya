@@ -13,6 +13,7 @@ import {
   MatchRiverChart,
 } from '../components/trading/charts'
 import { TorusSwarm, SignalOverlay } from '../components/trading/TorusSwarm'
+import { NewsDrivers } from '../components/trading/NewsDrivers'
 import { navigate } from '../lib/router'
 import { signOut, DEFAULT_USERNAME } from '../lib/auth'
 import { blendScores } from '../lib/newsSignal'
@@ -432,8 +433,10 @@ function TorusPanel({ torus }) {
   )
 }
 
-function ScoreRow({ row }) {
+function ScoreRow({ row, onNews }) {
   const rowFlash = useFlash(row.score)
+  const hasNews = row.newsBias != null && row.newsCoin
+  const newsTone = row.newsTone === 'up' ? 'is-up' : row.newsTone === 'down' ? 'is-down' : ''
   return (
     <div className={`ts-score-row ${rowFlash}`} title={row.title}>
       <Flash value={row.score} className={`ts-score-chip ${row.tone === 'red' ? 'is-red' : row.tone === 'green' ? 'is-green' : ''}`}>
@@ -441,12 +444,22 @@ function ScoreRow({ row }) {
       </Flash>
       <div className="ts-score-text">
         <span className="ts-score-main">{row.main}</span>
-        <Flash
-          value={row.newsText}
-          className={`ts-score-reason ${row.newsTone === 'up' ? 'is-up' : row.newsTone === 'down' ? 'is-down' : ''}`}
-        >
-          {row.newsText}
-        </Flash>
+        {hasNews ? (
+          <button
+            type="button"
+            className={`ts-score-reason ts-score-news-btn ${newsTone}`}
+            onClick={() => onNews(row.newsCoin)}
+            title="Show the top headlines behind this news read"
+          >
+            <Flash value={row.newsText} className="ts-score-news-text">
+              {row.newsText}
+            </Flash>
+          </button>
+        ) : (
+          <Flash value={row.newsText} className={`ts-score-reason ${newsTone}`}>
+            {row.newsText}
+          </Flash>
+        )}
       </div>
       <Flash value={row.side} className="ts-score-side">{row.side}</Flash>
       <span className="ts-score-gauge" style={{ '--pos': `${Math.round(row.pos)}%` }} title="Buy share of volume, last 60 s" />
@@ -460,12 +473,12 @@ function ScoreRow({ row }) {
   )
 }
 
-function SignalPanel({ scores, hist, histRaw, strip }) {
+function SignalPanel({ scores, hist, histRaw, strip, onNews }) {
   return (
     <Panel title="SIGNAL LADDER" subtitle="MOMENTUM z-SCORE + NEWS READ · NEWS WEIGHT UP TO 25% · 1 MIN + 5 MIN" badge="4 COINS · 8 SIGNALS" badgeTone="amber" className="ts-flex-score">
       <div className="ts-score-list">
         {scores.map((row) => (
-          <ScoreRow key={row.id} row={row} />
+          <ScoreRow key={row.id} row={row} onNews={onNews} />
         ))}
       </div>
       <div className="ts-score-minis">
@@ -631,6 +644,7 @@ function Waiting({ feed }) {
 export function TradingSystemPage() {
   const { desk, lab, feed, newsSignals } = useLiveMarket()
   const [view, setView] = useState('desk')
+  const [newsCoin, setNewsCoin] = useState(null)
   // Momentum ladder + the live RSS news read (news weight: 0-25%, set by read strength).
   const scores = useMemo(() => blendScores(desk?.scores, newsSignals), [desk?.scores, newsSignals])
 
@@ -641,7 +655,7 @@ export function TradingSystemPage() {
 
   let body
   if (view === 'lab') body = <QuantLab snap={lab} feed={feed} />
-  else if (view === 'futures') body = <FuturesView spot={desk?.spot} newsSignals={newsSignals} />
+  else if (view === 'futures') body = <FuturesView spot={desk?.spot} newsSignals={newsSignals} onNews={setNewsCoin} />
   else if (!desk) body = <Waiting feed={feed} />
   else
     body = (
@@ -664,7 +678,7 @@ export function TradingSystemPage() {
         </div>
 
         <div className="ts-cell ts-a-midright">
-          <SignalPanel scores={scores} hist={desk.scoreHist} histRaw={desk.scoreHistRaw} strip={desk.scoreStrip} />
+          <SignalPanel scores={scores} hist={desk.scoreHist} histRaw={desk.scoreHistRaw} strip={desk.scoreStrip} onNews={setNewsCoin} />
           <QuantPanel quant={desk.quant} />
         </div>
 
@@ -690,6 +704,12 @@ export function TradingSystemPage() {
 
       {/* signal curves from the torus to the Signal Ladder rows when real scores change */}
       {view === 'desk' && desk && <SignalOverlay scores={scores} />}
+
+      <NewsDrivers
+        coin={newsCoin}
+        news={newsCoin ? newsSignals?.symbols?.[newsCoin] : null}
+        onClose={() => setNewsCoin(null)}
+      />
     </div>
   )
 }

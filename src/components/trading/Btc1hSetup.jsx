@@ -94,7 +94,7 @@ function analyse(candles, news) {
 
 const fmt = (v) => (v == null ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
 
-export function Btc1hSetup({ news }) {
+export function Btc1hSetup({ news, onNews }) {
   const [candles, setCandles] = useState(null)
   const [err, setErr] = useState(false)
   const [at, setAt] = useState(null)
@@ -155,7 +155,21 @@ export function Btc1hSetup({ news }) {
             <Kv label="RSI 14" value={ta.r} display={ta.r.toFixed(1)} tone={ta.r >= 50 ? 'green' : 'red'} />
             <Kv label="MACD HIST" value={ta.hist} display={ta.hist.toFixed(1)} tone={ta.hist >= 0 ? 'green' : 'red'} />
             <Kv label="ATR 14 (1H)" value={ta.a} display={fmt(ta.a)} tone="amber" />
-            <Kv label="NEWS READ · BTC · 5 D RSS" value={ta.nr.bias ?? 0} display={newsDisplay} tone={newsTone} />
+            <div className="ts-lab-kv">
+              <div className="ts-kv-label">NEWS READ · BTC · 5 D RSS</div>
+              {ta.nr.active ? (
+                <button
+                  type="button"
+                  className={`ts-kv-value ts-news-link ts-${newsTone}`}
+                  onClick={() => onNews?.('BTC')}
+                  title="Show the top headlines behind this news read"
+                >
+                  {newsDisplay} ▸
+                </button>
+              ) : (
+                <span className={`ts-kv-value ts-${newsTone}`}>{newsDisplay}</span>
+              )}
+            </div>
           </div>
           <div className="ts-fut-spark">
             <LineChart

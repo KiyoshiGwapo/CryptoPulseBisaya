@@ -130,7 +130,7 @@ function readCoin(symbol, items, cover, now) {
     if (s > 0) bull++
     else if (s < 0) bear++
     else neutral++
-    drivers.push({ n, w })
+    drivers.push({ n, w, s })
   }
 
   // A coin with only neutral stories has bias 0, but still reports its stories.
@@ -151,17 +151,23 @@ function readCoin(symbol, items, cover, now) {
     absolute: +absWeight.toFixed(3),
     duplicates,
     lastAt: kept[0]?.publishedAt ?? null,
-    top: drivers.slice(0, 3).map(({ n, w }) => ({
-      id: n.id,
-      title: n.title,
-      link: n.link,
-      source: n.source,
-      publishedAt: n.publishedAt,
-      sentiment: n.sentiment,
-      impact: !!n.impact,
-      coverage: cover.get(n.link) || 1,
-      weight: +w.toFixed(3),
-    })),
+    // Drivers: biggest effect on the read first (direction * weight), then newest weight.
+    top: drivers
+      .slice()
+      .sort((a, b) => Math.abs(b.w * b.s) - Math.abs(a.w * a.s) || b.w - a.w)
+      .slice(0, 4)
+      .map(({ n, w }) => ({
+        id: n.id,
+        title: n.title,
+        link: n.link,
+        source: n.source,
+        publishedAt: n.publishedAt,
+        sentiment: n.sentiment,
+        impact: !!n.impact,
+        coverage: cover.get(n.link) || 1,
+        weight: +w.toFixed(3),
+        share: absWeight > 0 ? Math.round((100 * w) / absWeight) : 0,
+      })),
   }
 }
 
@@ -225,6 +231,13 @@ export function blendScores(scores, signals) {
       newsLabel: useNews ? news.label : null,
       newsTone: useNews ? (news.bias > 0 ? 'up' : news.bias < 0 ? 'down' : 'flat') : 'flat',
       newsCount: useNews ? news.count : 0,
+      newsCoin: useNews ? sym : null,
+      newsTop: useNews ? news.top : [],
+      newsBull: useNews ? news.bull : 0,
+      newsBear: useNews ? news.bear : 0,
+      newsNeutral: useNews ? news.neutral : 0,
+      newsRecent: useNews ? news.recent : 0,
+      newsWeight: Math.round(newsWeight * 100),
       newsText: flow ? `${newsText} · ${flow}` : newsText,
       title: useNews
         ? `Momentum z ${row.side} -> ${momentumScore}/100. News ${news.label} ${signed(news.bias)} from ${news.count} ${storyWord(news.count)} (${news.bull} bull, ${news.bear} bear, ${news.neutral} neutral, last ${NEWS_RULES.windowHours} h). News weight ${Math.round(newsWeight * 100)}% of this score. Not financial advice.`

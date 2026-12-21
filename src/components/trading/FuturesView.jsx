@@ -230,7 +230,7 @@ function TapeCard({ s }) {
 
 /* ---------- view ---------- */
 
-export function FuturesView({ spot, newsSignals }) {
+export function FuturesView({ spot, newsSignals, onNews }) {
   const [pref, setPref] = useState(readPref)
   const spotRef = useRef(undefined)
   spotRef.current = spot?.[pref.coin]
@@ -258,16 +258,20 @@ export function FuturesView({ spot, newsSignals }) {
         <span className="ts-fut-bar-label">COIN</span>
         <Toggle label="Coin" options={FUTURES_COINS} value={pref.coin} onChange={(coin) => update({ coin })} />
         <FeedState feed={feed} snap={snap} />
-        <span
-          className={`ts-fut-news ${news?.available ? (news.bias > 0 ? 'is-up' : news.bias < 0 ? 'is-down' : '') : ''}`}
-          title={
-            news?.available
-              ? `RSS news read for ${pref.coin}: ${news.bull} bullish, ${news.bear} bearish, ${news.neutral} neutral in the last 5 days. Stories decay with age, duplicates count once, multi-outlet stories weigh more. Not advice.`
-              : `No matching RSS news for ${pref.coin} in the last 5 days.`
-          }
-        >
-          {newsText}
-        </span>
+        {news?.available ? (
+          <button
+            type="button"
+            className={`ts-fut-news ts-fut-news-btn ${news.bias > 0 ? 'is-up' : news.bias < 0 ? 'is-down' : ''}`}
+            onClick={() => onNews?.(pref.coin)}
+            title="Show the top headlines behind this news read"
+          >
+            {newsText} ▸
+          </button>
+        ) : (
+          <span className={`ts-fut-news`} title={`No matching RSS news for ${pref.coin} in the last 5 days.`}>
+            {newsText}
+          </span>
+        )}
         <span className="ts-fut-bar-note">PUBLIC DATA · READ-ONLY · NO API KEYS · NO ORDERS</span>
       </div>
 
@@ -289,7 +293,7 @@ export function FuturesView({ spot, newsSignals }) {
           <PositionPanel s={snap} />
         </>
       )}
-      <Btc1hSetup news={newsSignals?.symbols?.BTC} />
+      <Btc1hSetup news={newsSignals?.symbols?.BTC} onNews={onNews} />
     </div>
   )
 }
