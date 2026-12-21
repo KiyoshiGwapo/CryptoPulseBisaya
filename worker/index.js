@@ -276,10 +276,31 @@ const COIN_KEYWORDS = [
   ['USDC', /\busdc\b/i],
 ]
 
-const BULLISH =
-  /\b(surge|surges|surged|soar|soars|soared|rally|rallies|rallied|jump|jumps|jumped|gain|gains|gained|climb|climbs|climbed|rise|rises|risen|record|bullish|approve|approves|approval|inflow|inflows|breakout|rebound|rebounds|boost|boosts|wins|hits high)\b/gi
-const BEARISH =
-  /\b(crash|crashes|crashed|plunge|plunges|plunged|drop|drops|dropped|fall|falls|fell|slump|slumps|tumble|tumbles|tumbled|hack|hacked|exploit|exploited|lawsuit|sues|sued|ban|bans|banned|bearish|outflow|outflows|loss|losses|liquidat\w*|fear|fears|warning|fine|penalty|theft|stolen|sell-?off)\b/gi
+// Keyword sentiment for headlines. Plurals and common market phrases are included
+// ("slides below $45K", "holds above $45K", "down 64%", "record low", "thefts").
+// Bare "record" is not bullish ("record $10B thefts") and bare "above"/"below" are
+// only counted in market phrases so ordinary sentences do not flip a story.
+const BULLISH = new RegExp(
+  [
+    '\\b(?:surges?|surged|soars?|soared|rally|rallies|rallied|jumps?|jumped|gains?|gained|climbs?|climbed|rises?|risen|rising|rose|rebounds?|rebounded|bounces?|bounced|breakout|bullish|approves?|approved|approval|inflows?|reclaims?|reclaimed|boosts?|boosted|wins?|winning|grants?|granted|secures?|secured|licen[cs]e[ds]?|passes?|passed|optimis\\w*)\\b',
+    '\\b(?:holds?|trading|trades|stays?)\\s+above\\b',
+    '\\b(?:hits?|hitting|reaches?|reached)\\s+(?:a\\s+)?(?:new\\s+)?(?:high|record)\\b',
+    '\\brecord[- ](?:high|run|inflows?|volume|surge|gains?)\\b',
+    '\\ball[- ]time high\\b',
+    '\\bup\\s+\\d+(?:\\.\\d+)?%',
+  ].join('|'),
+  'gi',
+)
+const BEARISH = new RegExp(
+  [
+    '\\b(?:crashes?|crashed|plunges?|plunged|drops?|dropped|falls?|falling|fallen|fell|slumps?|slumped|slides?|sliding|slid|slips?|slipped|sinks?|sinking|sank|tumbles?|tumbled|hacks?|hacked|hacking|exploits?|exploited|breaches?|breached|thefts?|stolen|steals?|stealing|drains?|drained|dips?|dipped|lawsuits?|sues?|sued|suing|bans?|banned|banning|bearish|outflows?|loss(?:es)?|liquidat\\w*|fears?|warns?|warning|fines?|fined|penalt(?:y|ies)|scams?|scammed|fraud\\w*|restricts?|restricted|sanctions?|sanctioned|delists?|delisted|bankrupt\\w*|collapses?|collapsed|sell-?off|halts?|halted|suspends?|suspended|attacks?|attacked|vulnerab\\w*|panic\\w*)\\b',
+    '\\b(?:slips?|falls?|drops?|slides?|sinks?|trades?|trading)\\s+below\\b',
+    '\\bbelow\\s+\\$',
+    '\\brecord[- ]low\\b',
+    '\\bdown\\s+\\d+(?:\\.\\d+)?%',
+  ].join('|'),
+  'gi',
+)
 
 const AI_TAGS = [
   ['AI', /\b(ai|artificial intelligence|openai|anthropic|claude|chatgpt|gpt|llm|gemini|copilot|agentic|agents?)\b/i],
@@ -349,7 +370,7 @@ async function addMissingImages(items) {
   )
 }
 
-async function collectNews() {
+async function collectNews(withImages = true) {
   const settled = await Promise.allSettled(FEEDS.map((f) => fetchText(f.url)))
   const raw = []
   settled.forEach((r, i) => {
@@ -365,7 +386,7 @@ async function collectNews() {
       seen.add(key)
       return true
     })
-  await addMissingImages(list.slice(0, 160))
+  if (withImages) await addMissingImages(list.slice(0, 160))
   return list
 }
 
@@ -390,6 +411,30 @@ async function produceNews() {
     tags: matchTags(n.title, n.category),
     sentiment: scoreSentiment(n.title),
   }))
+  return json({ source: 'live', provider: NEWS_PROVIDER, updatedAt: Date.now(), items }, 200, 120)
+}
+
+// Coin-specific slice of the same wire for the Trading System news signal. It keeps
+// every BTC / ETH / SOL / XRP headline from the full collect (not only the newest 160
+// overall) and skips the og:image lookups, so the signal has more to work with.
+const SIGNAL_COINS = ['BTC', 'ETH', 'SOL', 'XRP']
+
+async function produceCoinNews() {
+  const raw = await collectNews(false)
+  if (!raw.length) return json({ error: 'news feed unavailable' }, 502)
+  const items = raw
+    .map((n) => ({ ...n, assets: coinAssets(n.title) }))
+    .filter((n) => n.assets.some((a) => SIGNAL_COINS.includes(a)))
+    .sort((a, b) => b.publishedAt - a.publishedAt)
+    .slice(0, 150)
+    .map((n, i) => ({
+      id: `${n.source}-${n.publishedAt}-${i}`,
+      ...n,
+      impact: HIGH_IMPACT_RE.test(n.title),
+      tags: matchTags(n.title, n.category),
+      sentiment: scoreSentiment(n.title),
+    }))
+  if (!items.length) return json({ error: 'no coin news' }, 502)
   return json({ source: 'live', provider: NEWS_PROVIDER, updatedAt: Date.now(), items }, 200, 120)
 }
 
@@ -758,7 +803,7 @@ function jsonResponse(body, cacheSeconds, extraHeaders = {}) {
  */
 async function cachedJson(key, ttlSeconds, producer, ctx, staleSeconds = 0) {
   const store = await getStore()
-  const cacheKey = new Request(`https://cryptopulse-bisaya.internal/${key}?v=7`, { method: 'GET' })
+  const cacheKey = new Request(`https://cryptopulse-bisaya.internal/${key}?v=8`, { method: 'GET' })
   let hit = null
   if (store) {
     try {
@@ -813,6 +858,7 @@ export async function handleApi(request, ctx, env) {
     if (pathname === '/api/fng') return await cachedJson('fng', 600, produceFng, ctx, 86400)
     if (pathname === '/api/macro') return await cachedJson('macro', 45, produceMacro, ctx, 3600)
     if (pathname === '/api/news') return await cachedJson('news', 120, produceNews, ctx, 3600)
+    if (pathname === '/api/news/coins') return await cachedJson('news-coins', 120, produceCoinNews, ctx, 3600)
     if (pathname === '/api/highlights') return await cachedJson('highlights', 120, produceHighlights, ctx, 3600)
     if (pathname === '/api/hacks') return await cachedJson('hacks', 600, produceHacks, ctx, 86400)
     if (pathname === '/api/calendar') return await cachedJson('calendar', 300, produceCalendar, ctx, 604800)

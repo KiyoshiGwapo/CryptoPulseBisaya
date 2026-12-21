@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { LogOut } from 'lucide-react'
 import { QuantLab, FeedPill } from '../components/trading/QuantLab'
 import { FuturesView } from '../components/trading/FuturesView'
@@ -15,6 +15,7 @@ import {
 import { TorusSwarm, SignalOverlay } from '../components/trading/TorusSwarm'
 import { navigate } from '../lib/router'
 import { signOut, DEFAULT_USERNAME } from '../lib/auth'
+import { blendScores } from '../lib/newsSignal'
 import '../components/trading/trading.css'
 
 /*
@@ -434,13 +435,18 @@ function TorusPanel({ torus }) {
 function ScoreRow({ row }) {
   const rowFlash = useFlash(row.score)
   return (
-    <div className={`ts-score-row ${rowFlash}`}>
+    <div className={`ts-score-row ${rowFlash}`} title={row.title}>
       <Flash value={row.score} className={`ts-score-chip ${row.tone === 'red' ? 'is-red' : row.tone === 'green' ? 'is-green' : ''}`}>
         {row.score}
       </Flash>
       <div className="ts-score-text">
         <span className="ts-score-main">{row.main}</span>
-        <Flash value={row.reason} className="ts-score-reason">{row.reason}</Flash>
+        <Flash
+          value={row.newsText}
+          className={`ts-score-reason ${row.newsTone === 'up' ? 'is-up' : row.newsTone === 'down' ? 'is-down' : ''}`}
+        >
+          {row.newsText}
+        </Flash>
       </div>
       <Flash value={row.side} className="ts-score-side">{row.side}</Flash>
       <span className="ts-score-gauge" style={{ '--pos': `${Math.round(row.pos)}%` }} title="Buy share of volume, last 60 s" />
@@ -456,7 +462,7 @@ function ScoreRow({ row }) {
 
 function SignalPanel({ scores, hist, histRaw, strip }) {
   return (
-    <Panel title="SIGNAL LADDER" subtitle="MOMENTUM z-SCORE · 1 MIN + 5 MIN" badge="4 COINS · 8 SIGNALS" badgeTone="amber" className="ts-flex-score">
+    <Panel title="SIGNAL LADDER" subtitle="MOMENTUM z-SCORE + NEWS READ · NEWS WEIGHT UP TO 25% · 1 MIN + 5 MIN" badge="4 COINS · 8 SIGNALS" badgeTone="amber" className="ts-flex-score">
       <div className="ts-score-list">
         {scores.map((row) => (
           <ScoreRow key={row.id} row={row} />
@@ -623,8 +629,10 @@ function Waiting({ feed }) {
 /* ------------------------------------------------------------------ */
 
 export function TradingSystemPage() {
-  const { desk, lab, feed } = useLiveMarket()
+  const { desk, lab, feed, newsSignals } = useLiveMarket()
   const [view, setView] = useState('desk')
+  // Momentum ladder + the live RSS news read (news weight: 0-25%, set by read strength).
+  const scores = useMemo(() => blendScores(desk?.scores, newsSignals), [desk?.scores, newsSignals])
 
   const onLogout = () => {
     signOut()
@@ -633,7 +641,7 @@ export function TradingSystemPage() {
 
   let body
   if (view === 'lab') body = <QuantLab snap={lab} feed={feed} />
-  else if (view === 'futures') body = <FuturesView spot={desk?.spot} />
+  else if (view === 'futures') body = <FuturesView spot={desk?.spot} newsSignals={newsSignals} />
   else if (!desk) body = <Waiting feed={feed} />
   else
     body = (
@@ -656,7 +664,7 @@ export function TradingSystemPage() {
         </div>
 
         <div className="ts-cell ts-a-midright">
-          <SignalPanel scores={desk.scores} hist={desk.scoreHist} histRaw={desk.scoreHistRaw} strip={desk.scoreStrip} />
+          <SignalPanel scores={scores} hist={desk.scoreHist} histRaw={desk.scoreHistRaw} strip={desk.scoreStrip} />
           <QuantPanel quant={desk.quant} />
         </div>
 
@@ -681,7 +689,7 @@ export function TradingSystemPage() {
       <FooterTicker />
 
       {/* signal curves from the torus to the Signal Ladder rows when real scores change */}
-      {view === 'desk' && desk && <SignalOverlay scores={desk.scores} />}
+      {view === 'desk' && desk && <SignalOverlay scores={scores} />}
     </div>
   )
 }

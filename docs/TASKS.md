@@ -23,6 +23,7 @@
 - [ ] FUTURES view on /trading, MEXC / Bitunix Pro switch (2026-12-17). Live perp data, public read-only feeds, no keys: price, mark, index, bid/ask, funding with countdown + annualised, open interest (MEXC only; Bitunix does not publish it, shown as NOT PUBLISHED), basis (perp vs exchange index, mark premium, vs Coinbase spot) + 5-min chart, 24 h stats, 60 s buy/sell flow, perp trade tape. Coins BTC/ETH/SOL/XRP. Choice saved in localStorage `cpb:ts:futures`. New `/api/futures/mexc` (MEXC funding time + contract size; MEXC REST has no CORS). Build passes; headless Chrome 1440x900 + 1366x768: both exchanges live, switching works in ~2 s, no overflow, no console errors. **To do by the user:** after deploy, open `/trading` -> FUTURES and compare the numbers with your MEXC / Bitunix app; check `/api/futures/mexc` works on Netlify.
 
 ## Done
+- [x] Trading System signals + news read (2026-12-21). `src/lib/newsSignal.js`, `/api/news/coins`, DESK Signal Ladder blend (news weight 0-25%), FUTURES news read + BTC 1H news rule, worker sentiment lexicon update, cache key v=8. `npm run build` passes; checked on the dev server at 1440x900 and 1366x768 (no overflow, no console errors).
 - [x] docs/ folder and CLAUDE.md created (2026-12-16), not yet confirmed by the user.
 - [x] Trading System step 1 layout done (2026-12-16).
 - [x] Trading System step 2 fake feed + live panels done (2026-12-16).

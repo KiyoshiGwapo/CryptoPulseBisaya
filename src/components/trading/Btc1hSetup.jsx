@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Panel } from './Panel'
 import { Kv, LineChart } from './QuantLab'
+import { newsRuleFor } from '../../lib/newsSignal'
 
 /**
  * BTC 1-hour technical-analysis futures setup. Real Coinbase 1 h candles
  * (public, no keys), refreshed every 60 s. Indicators: EMA 20/50, RSI 14,
- * MACD 12/26/9, ATR 14. Output is a suggested setup only — no orders sent.
+ * MACD 12/26/9, ATR 14. The live RSS news read adds one more rule (bullish,
+ * bearish or neutral) so the setup uses price and news. Output is a suggested
+ * setup only — no orders sent.
  */
 
 const URL = 'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600'
@@ -42,7 +45,7 @@ function atr(c, n = 14) {
   return a
 }
 
-function analyse(candles) {
+function analyse(candles, news) {
   const closes = candles.map((k) => k.c)
   const last = closes[closes.length - 1]
   const e20 = ema(closes, 20)
@@ -66,10 +69,20 @@ function analyse(candles) {
   else if (r < 45 && r > 30) { score--; reasons.push(`RSI ${r.toFixed(0)} BEARISH`) }
   else reasons.push(r >= 70 ? `RSI ${r.toFixed(0)} OVERBOUGHT` : r <= 30 ? `RSI ${r.toFixed(0)} OVERSOLD` : `RSI ${r.toFixed(0)} NEUTRAL`)
 
+  // Rule 5: live RSS news read for BTC. Bullish adds +1, bearish adds -1,
+  // neutral or no news adds 0, so it can tip a borderline setup but not flip it alone.
+  const nr = newsRuleFor(news)
+  if (nr.active) {
+    score += nr.score
+    reasons.unshift(`NEWS ${nr.text}`)
+  }
+
   const side = score >= 3 ? 'LONG' : score <= -3 ? 'SHORT' : 'NO TRADE'
   const dir = side === 'LONG' ? 1 : side === 'SHORT' ? -1 : 0
   return {
     last, E20, E50, r, a, hist, score, reasons, side,
+    rules: nr.active ? 5 : 4,
+    nr,
     sl: dir ? last - dir * 1.5 * a : null,
     tp1: dir ? last + dir * 1.5 * a : null,
     tp2: dir ? last + dir * 3 * a : null,
@@ -81,10 +94,11 @@ function analyse(candles) {
 
 const fmt = (v) => (v == null ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
 
-export function Btc1hSetup() {
-  const [ta, setTa] = useState(null)
+export function Btc1hSetup({ news }) {
+  const [candles, setCandles] = useState(null)
   const [err, setErr] = useState(false)
   const [at, setAt] = useState(null)
+  const ta = useMemo(() => (candles ? analyse(candles, news) : null), [candles, news])
 
   useEffect(() => {
     let dead = false
@@ -94,9 +108,9 @@ export function Btc1hSetup() {
         if (!res.ok) throw new Error(res.status)
         const raw = await res.json()
         // [time, low, high, open, close, volume], newest first
-        const candles = raw.map(([t, l, h, o, c]) => ({ t, l, h, o, c })).reverse()
-        if (!dead && candles.length > 60) {
-          setTa(analyse(candles))
+        const rows = raw.map(([t, l, h, o, c]) => ({ t, l, h, o, c })).reverse()
+        if (!dead && rows.length > 60) {
+          setCandles(rows)
           setErr(false)
           setAt(new Date())
         }
@@ -113,10 +127,15 @@ export function Btc1hSetup() {
   }, [])
 
   const tone = ta?.side === 'LONG' ? 'green' : ta?.side === 'SHORT' ? 'red' : 'grey'
+  const newsTone = ta?.nr.score > 0 ? 'green' : ta?.nr.score < 0 ? 'red' : 'dim'
+  const newsDisplay = ta?.nr.active
+    ? `${ta.nr.label} ${ta.nr.bias > 0 ? '+' : ''}${ta.nr.bias} · ${ta.nr.count} ${ta.nr.count === 1 ? 'STORY' : 'STORIES'}`
+    : 'NO MATCH'
+
   return (
     <Panel
       title="BTC 1H TRADE SETUP"
-      subtitle={`TECHNICAL ANALYSIS · COINBASE 1 H CANDLES${at ? ` · ${at.toISOString().slice(11, 16)} UTC` : ''}`}
+      subtitle={`TECHNICAL ANALYSIS + NEWS · COINBASE 1 H CANDLES${at ? ` · ${at.toISOString().slice(11, 16)} UTC` : ''}`}
       badge={ta ? ta.side : err ? 'FEED ERROR' : 'LOADING'}
       badgeTone={ta ? tone : 'grey'}
       className="ts-fut-wide"
@@ -125,7 +144,7 @@ export function Btc1hSetup() {
         <div className="ts-fut-body ts-fut-na"><p>{err ? 'Could not load Coinbase 1 h candles. Retrying every 60 s.' : 'Loading 1 h candles…'}</p></div>
       ) : (
         <div className="ts-fut-body">
-          <span className="ts-kv-label">SIGNAL · SCORE {ta.score > 0 ? '+' : ''}{ta.score} / 4</span>
+          <span className="ts-kv-label">SIGNAL · SCORE {ta.score > 0 ? '+' : ''}{ta.score} / {ta.rules} · {ta.nr.active ? '4 PRICE RULES + 1 NEWS RULE' : '4 PRICE RULES · NEWS OFF'}</span>
           <span className={`ts-fut-big ts-${tone === 'grey' ? 'dim' : tone}`}>{ta.side === 'NO TRADE' ? 'NO TRADE · WAIT' : `${ta.side} BTC PERP`}</span>
           <div className="ts-fut-kvs">
             <Kv label="ENTRY (LAST 1H CLOSE)" value={ta.last} display={fmt(ta.last)} tone="cyan" />
@@ -136,6 +155,7 @@ export function Btc1hSetup() {
             <Kv label="RSI 14" value={ta.r} display={ta.r.toFixed(1)} tone={ta.r >= 50 ? 'green' : 'red'} />
             <Kv label="MACD HIST" value={ta.hist} display={ta.hist.toFixed(1)} tone={ta.hist >= 0 ? 'green' : 'red'} />
             <Kv label="ATR 14 (1H)" value={ta.a} display={fmt(ta.a)} tone="amber" />
+            <Kv label="NEWS READ · BTC · 5 D RSS" value={ta.nr.bias ?? 0} display={newsDisplay} tone={newsTone} />
           </div>
           <div className="ts-fut-spark">
             <LineChart
@@ -147,7 +167,7 @@ export function Btc1hSetup() {
             />
           </div>
           <p className="ts-fut-note">
-            {ta.reasons.join(' · ')}. BLUE = CLOSE · DASHED = EMA 20 · AMBER = EMA 50 (last 48 h). Rule-based setup, not financial advice; no orders are placed.
+            {ta.reasons.join(' · ')}. BLUE = CLOSE · DASHED = EMA 20 · AMBER = EMA 50 (last 48 h). NEWS RULE = age-weighted RSS sentiment for BTC (−1 bearish / 0 neutral / +1 bullish). Rule-based setup, not financial advice; no orders are placed.
           </p>
         </div>
       )}
