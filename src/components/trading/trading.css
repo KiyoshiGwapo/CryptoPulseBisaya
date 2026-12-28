@@ -62,6 +62,9 @@
 
 .ts-logo {
   flex: none;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
   width: 26px;
   height: 26px;
   display: grid;

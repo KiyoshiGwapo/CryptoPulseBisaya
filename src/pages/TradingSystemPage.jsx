@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { Bell, LogOut } from 'lucide-react'
+import { ArrowLeft, Bell, LogOut } from 'lucide-react'
 import { QuantLab, FeedPill } from '../components/trading/QuantLab'
 import { FuturesView } from '../components/trading/FuturesView'
 import { Panel } from '../components/trading/Panel'
@@ -172,7 +172,9 @@ function Header({ desk, feed, onLogout, view, onView, onAlerts, alertCount = 0 }
   const live = feed.state === 'live'
   return (
     <header className="ts-head">
-      <span className="ts-logo">Q</span>
+      <button type="button" className="ts-logo" onClick={() => navigate('/')} title="Back to main page" aria-label="Back to main page">
+        <ArrowLeft size={15} strokeWidth={3} />
+      </button>
       <div className="ts-brand">
         <span className="ts-brand-title">QUANT // TRADING SYSTEM</span>
         <span className="ts-brand-sub">
