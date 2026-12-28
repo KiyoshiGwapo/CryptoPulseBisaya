@@ -25,7 +25,7 @@ export function NewsPanel({ market }) {
   const items = (market.news || []).filter((n) => (n.category || 'crypto') === 'crypto' || n.impact).slice(0, 10)
 
   return (
-    <section id="news" className="panel scroll-mt-28 p-5 sm:p-6">
+    <section id="news" className="panel scroll-mt-44 p-5 sm:p-6">
       <PanelHead
         label="Newswire"
         title="Headlines that touch your watchlist"

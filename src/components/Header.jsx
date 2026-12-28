@@ -112,28 +112,7 @@ export function Header({ market, status, refreshing, refresh, onSelectCoin, rout
             </span>
           </a>
 
-          <nav className="no-scrollbar -mx-1 hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-full border border-white/[0.07] bg-white/[0.025] p-1 lg:mx-4 lg:flex">
-            {ROUTES.map((item) => {
-              const active = route === item.path
-              return (
-                <a
-                  key={item.path}
-                  href={item.path}
-                  onClick={(e) => onNavClick(e, item.path)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition ${
-                    active
-                      ? 'bg-glow font-semibold text-void shadow-[0_0_22px_-6px_rgba(201,246,79,0.6)]'
-                      : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'
-                  }`}
-                >
-                  {item.label}
-                </a>
-              )
-            })}
-          </nav>
-
-          <div className="ml-auto flex items-center gap-2.5 lg:ml-0">
+          <div className="ml-auto flex items-center gap-2.5">
             <span className="mono hidden text-[11px] text-slate-500 xl:inline-flex xl:items-center xl:gap-2">
               <span className="h-3 w-px bg-white/10" />
               LOCAL {fmtClock(now)}
@@ -180,9 +159,9 @@ export function Header({ market, status, refreshing, refresh, onSelectCoin, rout
           </div>
         </div>
 
-        {/* Compact nav row for tablet and phone */}
-        <div className="mx-auto max-w-[1440px] px-4 pb-3 sm:px-6 lg:hidden lg:px-8">
-          <nav className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-full border border-white/[0.07] bg-white/[0.025] p-1">
+        {/* Nav on its own row: wraps so no link is ever cut off (phones swipe it) */}
+        <div className="mx-auto max-w-[1440px] px-4 pb-3 sm:px-6 lg:px-8">
+          <nav className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-full border border-white/[0.07] bg-white/[0.025] p-1 sm:flex-wrap sm:justify-center sm:overflow-visible sm:rounded-3xl">
             {ROUTES.map((item) => {
               const active = route === item.path
               return (
@@ -192,7 +171,9 @@ export function Header({ market, status, refreshing, refresh, onSelectCoin, rout
                   onClick={(e) => onNavClick(e, item.path)}
                   aria-current={active ? 'page' : undefined}
                   className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition ${
-                    active ? 'bg-glow font-semibold text-void' : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'
+                    active
+                      ? 'bg-glow font-semibold text-void shadow-[0_0_22px_-6px_rgba(201,246,79,0.6)]'
+                      : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'
                   }`}
                 >
                   {item.label}

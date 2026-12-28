@@ -109,7 +109,7 @@ export function MarketTable({ market, watchlist, onToggle, onSelect, className =
   const alignCls = (align) => (align === 'right' ? 'text-right' : 'text-left')
 
   return (
-    <section id="markets" className={`panel scroll-mt-28 overflow-hidden ${className}`}>
+    <section id="markets" className={`panel scroll-mt-44 overflow-hidden ${className}`}>
       <div className="p-5 pb-3 sm:p-6 sm:pb-3">
         <PanelHead
           label="Market table · top 100"
