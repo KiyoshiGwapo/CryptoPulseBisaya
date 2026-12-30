@@ -128,7 +128,7 @@ export function HighlightsPage({ market, status, stream }) {
             )}
           </div>
 
-          <aside className="space-y-4 lg:sticky lg:top-40 lg:col-span-4">
+          <aside className="space-y-4 lg:sticky lg:top-44 lg:col-span-4">
             <section className="panel p-5">
               <div className="label">Most mentioned</div>
               <h3 className="mt-1.5 font-display text-base font-semibold tracking-tight text-white">Tags across live headlines</h3>

@@ -22,7 +22,7 @@ export function Heatmap({ market, onSelect }) {
   const max = cells[0]?.marketCap || 1
 
   return (
-    <section id="heatmap" className="panel scroll-mt-28 p-5 sm:p-6">
+    <section id="heatmap" className="panel scroll-mt-44 p-5 sm:p-6">
       <PanelHead
         label="Heatmap · top 50"
         title="Market heatmap"

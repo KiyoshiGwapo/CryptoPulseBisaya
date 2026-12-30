@@ -35,7 +35,7 @@ export function MarketsPage({ market, status, stream, refreshing, refresh, watch
         <MarketTable market={market} watchlist={watchlist} onToggle={onToggle} onSelect={onSelect} />
 
         {/* Row E — movers + positioning */}
-        <div id="movers" className="grid scroll-mt-40 grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        <div id="movers" className="grid scroll-mt-44 grid-cols-1 items-start gap-4 lg:grid-cols-12">
           <Movers market={market} onSelect={onSelect} className="lg:col-span-7" />
           <CrowdPanel market={market} className="lg:col-span-5" />
         </div>
