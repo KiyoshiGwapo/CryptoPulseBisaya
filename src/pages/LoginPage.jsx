@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Eye, EyeOff, Lock, LogIn, User } from 'lucide-react'
 import { navigate } from '../lib/router'
-import { signIn, DEFAULT_USERNAME, DEFAULT_PASSWORD } from '../lib/auth'
+import { signIn } from '../lib/auth'
 import './login.css'
 
 const FACES = [
@@ -16,8 +16,8 @@ const FACES = [
 export function LoginPage() {
   const rootRef = useRef(null)
   const timerRef = useRef(null)
-  const [username, setUsername] = useState(DEFAULT_USERNAME)
-  const [password, setPassword] = useState(DEFAULT_PASSWORD)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,7 +55,7 @@ export function LoginPage() {
         navigate('/trading')
       } else {
         setBusy(false)
-        setError('Wrong username or password. Use the default login below.')
+        setError('Wrong username or password.')
       }
     }, 420)
   }
@@ -175,15 +175,6 @@ export function LoginPage() {
             {busy ? 'Checking…' : 'Log in'} {!busy && <LogIn size={15} />}
           </button>
 
-          <div className="lg-hint">
-            <span className="lg-hint-title">Default login</span>
-            <span>
-              <b>Username</b> {DEFAULT_USERNAME}
-            </span>
-            <span>
-              <b>Password</b> {DEFAULT_PASSWORD}
-            </span>
-          </div>
         </form>
 
         <p className="lg-foot">Simulated data only · Not financial advice</p>
